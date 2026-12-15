@@ -1,0 +1,31 @@
+# Quizify v2
+
+npm workspaces monorepo: `apps/api` (Express 5 + Socket.IO), `apps/web` (React 18 + Vite), `packages/shared` (type-only).
+
+## Commands (run from the repo root)
+
+| Task                       | Command                                                        |
+| -------------------------- | -------------------------------------------------------------- |
+| Start Postgres + Redis     | `docker compose up -d --wait`                                  |
+| Dev (API :4000, web :5173) | `npm run dev`                                                  |
+| Lint + format check        | `npm run lint` (fix formatting with `npm run format`)          |
+| Typecheck                  | `npm run typecheck`                                            |
+| Tests                      | `npm test` (integration tests need Docker services and `.env`) |
+| Build                      | `npm run build`                                                |
+
+Run lint, typecheck, test and build before calling any task done.
+
+## Conventions
+
+- ESM everywhere. Relative imports in `apps/api` use `.js` extensions (NodeNext).
+- Import from `@quizify/shared` with `import type` only.
+- Exact dependency versions (`npm install -E`).
+- TypeScript stays on 6.0.x until `typescript-eslint` supports 7 (see `docs/DECISIONS.md`).
+- Commits: small, imperative, Conventional Commit prefixes; real dates only.
+- Work on short branches and open PRs into `main`.
+- No secrets in git; add new env vars to `.env.example`.
+
+## Context
+
+- `docs/ARCHITECTURE.md` and `docs/DECISIONS.md` are the public design notes. Update them when a change affects either.
+- `docs/BRIEF.md` is a private, gitignored project brief that may exist locally. Never commit it or copy its contents into tracked files.

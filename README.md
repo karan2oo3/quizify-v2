@@ -16,12 +16,12 @@ Planned (see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)):
 
 ## Stack
 
-| Layer | Choice |
-| --- | --- |
-| Client | React 18, TypeScript, Vite |
-| API | Node.js, TypeScript, Express 5, Socket.IO |
-| Data | PostgreSQL, Redis |
-| Tests | Vitest, Supertest |
+| Layer   | Choice                                                           |
+| ------- | ---------------------------------------------------------------- |
+| Client  | React 18, TypeScript, Vite                                       |
+| API     | Node.js, TypeScript, Express 5, Socket.IO                        |
+| Data    | PostgreSQL, Redis                                                |
+| Tests   | Vitest, Supertest                                                |
 | Tooling | npm workspaces, ESLint, Prettier, Docker Compose, GitHub Actions |
 
 ## Architecture
