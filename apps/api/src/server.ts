@@ -37,6 +37,9 @@ const app = createApp({
   },
 });
 
+// Rate limits key on req.ip; behind Vercel and Render it must come from X-Forwarded-For.
+app.set('trust proxy', config.trustProxy);
+
 const httpServer = createServer(app);
 io.attach(httpServer);
 

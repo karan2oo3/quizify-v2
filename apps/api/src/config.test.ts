@@ -13,6 +13,7 @@ describe('loadConfig', () => {
       redisUrl: 'redis://x',
       jwtSecret: new TextEncoder().encode(secret),
       secureCookies: false,
+      trustProxy: 0,
     });
   });
 
@@ -24,6 +25,11 @@ describe('loadConfig', () => {
 
   it('rejects a non-numeric PORT', () => {
     expect(() => loadConfig({ ...base, PORT: 'abc' })).toThrow('Invalid PORT');
+  });
+
+  it('rejects a negative or non-numeric TRUST_PROXY', () => {
+    expect(() => loadConfig({ ...base, TRUST_PROXY: '-1' })).toThrow('Invalid TRUST_PROXY');
+    expect(() => loadConfig({ ...base, TRUST_PROXY: 'yes' })).toThrow('Invalid TRUST_PROXY');
   });
 
   it('rejects a JWT_SECRET shorter than 32 bytes', () => {

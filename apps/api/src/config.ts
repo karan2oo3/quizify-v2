@@ -6,6 +6,8 @@ export interface Config {
   /** HMAC key for access tokens. */
   jwtSecret: Uint8Array;
   secureCookies: boolean;
+  /** Proxy hops in front of the API, for Express's `trust proxy` (so `req.ip` is the client). */
+  trustProxy: number;
 }
 
 type Env = Record<string, string | undefined>;
@@ -27,6 +29,11 @@ export function loadConfig(env: Env = process.env): Config {
   const port = Number(env.PORT ?? 4000);
   if (!Number.isInteger(port) || port <= 0) throw new Error(`Invalid PORT: ${env.PORT}`);
 
+  const trustProxy = Number(env.TRUST_PROXY ?? 0);
+  if (!Number.isInteger(trustProxy) || trustProxy < 0) {
+    throw new Error(`Invalid TRUST_PROXY: ${env.TRUST_PROXY}`);
+  }
+
   return {
     port,
     clientOrigin: env.CLIENT_ORIGIN ?? 'http://localhost:5173',
@@ -35,6 +42,7 @@ export function loadConfig(env: Env = process.env): Config {
     jwtSecret: jwtSecret(env),
     // Secure cookies need HTTPS; local development runs on plain http.
     secureCookies: env.NODE_ENV === 'production',
+    trustProxy,
   };
 }
 
