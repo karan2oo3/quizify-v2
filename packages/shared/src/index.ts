@@ -27,3 +27,85 @@ export interface AuthResponse {
 export interface ApiError {
   error: string;
 }
+
+export type Difficulty = 'easy' | 'medium' | 'hard';
+
+export interface Category {
+  id: number;
+  name: string;
+}
+
+export interface CategoriesResponse {
+  categories: Category[];
+}
+
+/** `POST /api/attempts`. Null means any category or any difficulty. */
+export interface StartAttemptRequest {
+  categoryId: number | null;
+  difficulty: Difficulty | null;
+}
+
+/** `POST /api/attempts/:id/finish`: one entry per question, in order; null for a skipped one. */
+export interface FinishAttemptRequest {
+  answers: (string | null)[];
+}
+
+/** A question as the player sees it while playing: no correct answer. */
+export interface QuizQuestion {
+  position: number;
+  question: string;
+  choices: string[];
+}
+
+export interface ReviewedQuestion extends QuizQuestion {
+  correctAnswer: string;
+  chosenAnswer: string | null;
+  isCorrect: boolean;
+}
+
+interface AttemptBase {
+  id: string;
+  categoryName: string;
+  difficulty: Difficulty | null;
+  startedAt: string;
+}
+
+export interface InProgressAttempt extends AttemptBase {
+  status: 'in_progress';
+  questions: QuizQuestion[];
+}
+
+export interface FinishedAttempt extends AttemptBase {
+  status: 'finished';
+  finishedAt: string;
+  /** 1 point per correct easy answer, 2 per medium, 3 per hard. */
+  score: number;
+  correctCount: number;
+  questions: ReviewedQuestion[];
+}
+
+export type Attempt = InProgressAttempt | FinishedAttempt;
+
+/** Body of start, finish and `GET /api/attempts/:id`. */
+export interface AttemptResponse {
+  attempt: Attempt;
+}
+
+export interface AttemptSummary {
+  id: string;
+  categoryName: string;
+  difficulty: Difficulty | null;
+  status: Attempt['status'];
+  score: number;
+  correctCount: number;
+  questionCount: number;
+  startedAt: string;
+  finishedAt: string | null;
+}
+
+/** `GET /api/me/attempts?page=N`, newest first. */
+export interface AttemptPage {
+  attempts: AttemptSummary[];
+  page: number;
+  totalPages: number;
+}

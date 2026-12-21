@@ -5,6 +5,7 @@ import { Server } from 'socket.io';
 import { createApp } from './app.js';
 import { loadConfig, loadDotEnv } from './config.js';
 import { createPrisma } from './db.js';
+import { openTriviaBank } from './quiz/trivia.js';
 
 loadDotEnv();
 const config = loadConfig();
@@ -21,6 +22,7 @@ const prisma = createPrisma(config.databaseUrl);
 
 const app = createApp({
   auth: { prisma, jwtSecret: config.jwtSecret, secureCookies: config.secureCookies },
+  trivia: openTriviaBank(),
   checks: {
     postgres: () => pool.query('SELECT 1'),
     redis: async () => {

@@ -17,6 +17,7 @@ model User {
   displayName  String    @map("display_name")
   createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz
   sessions     Session[]
+  attempts     Attempt[]
 
   @@map("users")
 }
@@ -34,4 +35,48 @@ model Session {
 
   @@index([userId])
   @@map("sessions")
+}
+
+enum AttemptStatus {
+  in_progress
+  finished
+}
+
+/// One play of a quiz. Scored only by the API, when the player submits their answers.
+model Attempt {
+  id           String            @id @default(uuid()) @db.Uuid
+  userId       String            @map("user_id") @db.Uuid
+  /// Open Trivia DB category id; null means any category.
+  categoryId   Int?              @map("category_id")
+  categoryName String            @map("category_name")
+  /// easy, medium or hard; null means any difficulty.
+  difficulty   String?
+  status       AttemptStatus     @default(in_progress)
+  /// Points: 1 per correct easy answer, 2 per medium, 3 per hard.
+  score        Int               @default(0)
+  correctCount Int               @default(0) @map("correct_count")
+  startedAt    DateTime          @default(now()) @map("started_at") @db.Timestamptz
+  finishedAt   DateTime?         @map("finished_at") @db.Timestamptz
+  user         User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  questions    AttemptQuestion[]
+
+  @@index([userId, startedAt(sort: Desc)])
+  @@map("attempts")
+}
+
+model AttemptQuestion {
+  attemptId     String   @map("attempt_id") @db.Uuid
+  position      Int
+  questionText  String   @map("question_text")
+  /// Shuffled once when the attempt starts, so every view shows the same order.
+  choices       String[]
+  /// Never sent to the client before the attempt is finished.
+  correctAnswer String   @map("correct_answer")
+  difficulty    String
+  chosenAnswer  String?  @map("chosen_answer")
+  isCorrect     Boolean? @map("is_correct")
+  attempt       Attempt  @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+
+  @@id([attemptId, position])
+  @@map("attempt_questions")
 }
