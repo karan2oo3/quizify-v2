@@ -13,11 +13,13 @@ Built:
 - Quizzes by category and difficulty from the Open Trivia Database, cached by the API
 - Server-side scoring: the client only sends chosen answers and sees correct answers only after finishing
 - Results page with a per-question review, and paginated attempt history
+- Keyboard play: A–D or 1–4 picks an answer, Enter moves to the next question
+- Light and dark theme, following the system setting
 
 Planned (see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)):
 
 - Live leaderboard backed by a Redis sorted set and pushed over Socket.IO
-- Profile page, light and dark theme
+- Profile page
 
 ## Stack
 

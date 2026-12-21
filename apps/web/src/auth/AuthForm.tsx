@@ -34,7 +34,7 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
   }
 
   return (
-    <section className="card" aria-labelledby="form-heading">
+    <section className="card narrow" aria-labelledby="form-heading">
       <h1 id="form-heading">{isRegister ? 'Create an account' : 'Log in'}</h1>
       <form onSubmit={(e) => void onSubmit(e)}>
         {isRegister && (

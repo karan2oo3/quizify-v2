@@ -17,7 +17,7 @@ export function AccountPage() {
 
   if (!user) return null;
   return (
-    <section className="card" aria-labelledby="account-heading">
+    <section className="card narrow" aria-labelledby="account-heading">
       <h1 id="account-heading">Your account</h1>
       <dl>
         <dt>Display name</dt>

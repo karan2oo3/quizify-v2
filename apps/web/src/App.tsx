@@ -5,33 +5,66 @@ import { GuestOnly, RequireAuth } from './auth/RequireAuth';
 import { AttemptPage } from './quiz/AttemptPage';
 import { HistoryPage } from './quiz/HistoryPage';
 import { QuizPage } from './quiz/QuizPage';
+import { Pips } from './quiz/Pips';
 import { ServiceStatus } from './ServiceStatus';
 import { useAppSelector } from './store';
 
 function Home() {
   const user = useAppSelector((s) => s.auth.user);
   return (
-    <>
-      <section className="card">
-        <h1>{user ? `Welcome back, ${user.displayName}` : 'Quizify'}</h1>
-        <p>
-          Ten-question quizzes from Open Trivia DB, scored by the server. The live leaderboard is
-          coming next.
+    <section className="hero" aria-labelledby="hero-heading">
+      <div className="hero-copy">
+        <h1 id="hero-heading">Ten questions a round. The server keeps score.</h1>
+        <p className="lede">
+          Pick a category and difficulty from Open Trivia DB. Your answers are checked on the
+          server, and the right ones stay hidden until you finish.
         </p>
-        {user ? (
-          <p>
-            <Link to="/quiz" className="button">
-              Start a quiz
-            </Link>
-          </p>
-        ) : (
-          <p>
-            <Link to="/register">Create an account</Link> or <Link to="/login">log in</Link>.
-          </p>
-        )}
-      </section>
-      <ServiceStatus />
-    </>
+        <div className="row">
+          {user ? (
+            <>
+              <Link to="/quiz" className="button">
+                Start a quiz
+              </Link>
+              <Link to="/history">History</Link>
+            </>
+          ) : (
+            <>
+              <Link to="/register" className="button">
+                Create an account
+              </Link>
+              <Link to="/login">Log in</Link>
+            </>
+          )}
+        </div>
+      </div>
+      <SampleCard />
+    </section>
+  );
+}
+
+/** A still of the question card, so the home page shows what playing looks like. */
+function SampleCard() {
+  return (
+    <div className="sample" role="img" aria-label="Example question card">
+      <div className="question-card">
+        <div className="play-meta">
+          <span>Science: Computers</span>
+          <span className="mono">04 / 10</span>
+        </div>
+        <Pips
+          label=""
+          states={['done', 'done', 'done', 'current', ...Array<'empty'>(6).fill('empty')]}
+        />
+        <p className="sample-q">In computing, how many bits are in a nibble?</p>
+        <div className="choices">
+          {['2', '4', '8', '16'].map((c, i) => (
+            <span key={c} className={`choice${c === '4' ? ' picked' : ''}`} data-key={'ABCD'[i]}>
+              {c}
+            </span>
+          ))}
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -39,7 +72,7 @@ export function App() {
   const { status, user } = useAppSelector((s) => s.auth);
   return (
     <>
-      <header className="site-header">
+      <header className="site-header shell">
         <Link to="/" className="brand">
           Quizify
         </Link>
@@ -60,7 +93,7 @@ export function App() {
           )}
         </nav>
       </header>
-      <main>
+      <main className="shell">
         <Routes>
           <Route path="/" element={<Home />} />
           <Route
@@ -114,7 +147,7 @@ export function App() {
           <Route
             path="*"
             element={
-              <section className="card">
+              <section className="card narrow">
                 <h1>Page not found</h1>
                 <Link to="/">Go home</Link>
               </section>
@@ -122,6 +155,12 @@ export function App() {
           />
         </Routes>
       </main>
+      <footer className="site-footer shell">
+        <span>
+          Questions from <a href="https://opentdb.com">Open Trivia DB</a>, CC BY-SA 4.0
+        </span>
+        <ServiceStatus />
+      </footer>
     </>
   );
 }

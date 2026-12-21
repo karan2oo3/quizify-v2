@@ -64,6 +64,34 @@ describe('quiz screens', () => {
     expect(submitted).toEqual({ answers: ['A', 'D'] });
   });
 
+  it('answers with letter and number keys and moves on with Enter', async () => {
+    let submitted: unknown;
+    mockApi({
+      'GET /api/me': me,
+      'GET /api/categories': () => [200, { categories: [] }],
+      'POST /api/attempts': () => [201, { attempt: inProgress }],
+      'POST /api/attempts/a1/finish': (body) => {
+        submitted = body;
+        return [200, { attempt: finished }];
+      },
+      'GET /api/attempts/a1': () => [200, { attempt: finished }],
+    });
+    await renderApp('/quiz');
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Start quiz' }));
+    await screen.findByRole('group', { name: 'Q one?' });
+    await userEvent.keyboard('b');
+    expect(screen.getByLabelText('B')).toBeChecked();
+    await userEvent.keyboard('{Enter}');
+    expect(screen.getByRole('group', { name: 'Q two?' })).toBeInTheDocument();
+    await userEvent.keyboard('1');
+    expect(screen.getByLabelText('C')).toBeChecked();
+    await userEvent.click(screen.getByRole('button', { name: 'Submit answers' }));
+
+    await screen.findByRole('heading', { name: '1 of 2 correct' });
+    expect(submitted).toEqual({ answers: ['B', 'C'] });
+  });
+
   it('asks before submitting with unanswered questions', async () => {
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
     const fetch = mockApi({

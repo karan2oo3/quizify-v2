@@ -2,6 +2,7 @@ import type { AttemptPage } from '@quizify/shared';
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { api, errorMessage } from '../api';
+import { Pips } from './Pips';
 
 /** `/history?page=N`: the player's quizzes, newest first. */
 export function HistoryPage() {
@@ -40,23 +41,40 @@ export function HistoryPage() {
             {data.attempts.map((a) => (
               <li key={a.id}>
                 <Link to={`/attempts/${a.id}`}>{a.categoryName}</Link>
-                <span>{a.difficulty ?? 'any'}</span>
-                <span>
+                <span className="diff">{a.difficulty ?? 'any'}</span>
+                {a.status === 'finished' ? (
+                  <Pips
+                    label={`${a.correctCount} of ${a.questionCount} correct`}
+                    states={Array.from({ length: a.questionCount }, (_, i) =>
+                      i < a.correctCount ? 'done' : 'empty',
+                    )}
+                  />
+                ) : (
+                  <span className="diff">Not finished</span>
+                )}
+                <span className="mono tally">
                   {a.status === 'finished'
                     ? `${a.correctCount}/${a.questionCount} · ${a.score} pts`
-                    : 'Not finished'}
+                    : '—'}
                 </span>
-                <time dateTime={a.startedAt}>{new Date(a.startedAt).toLocaleDateString()}</time>
+                <time className="mono" dateTime={a.startedAt}>
+                  {new Date(a.startedAt).toLocaleDateString(undefined, {
+                    day: 'numeric',
+                    month: 'short',
+                  })}
+                </time>
               </li>
             ))}
           </ul>
-          <nav className="row" aria-label="Pages">
-            {page > 1 && <Link to={`/history?page=${page - 1}`}>Newer</Link>}
-            <span className="hint-top">
-              Page {data.page} of {data.totalPages}
-            </span>
-            {page < data.totalPages && <Link to={`/history?page=${page + 1}`}>Older</Link>}
-          </nav>
+          {data.totalPages > 1 && (
+            <nav className="row" aria-label="Pages">
+              {page > 1 && <Link to={`/history?page=${page - 1}`}>Newer</Link>}
+              <span className="mono muted">
+                Page {data.page} of {data.totalPages}
+              </span>
+              {page < data.totalPages && <Link to={`/history?page=${page + 1}`}>Older</Link>}
+            </nav>
+          )}
         </>
       )}
     </section>

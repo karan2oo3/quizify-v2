@@ -11,7 +11,10 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router';
 import { api, errorMessage } from '../api';
 import { useAppDispatch, useAppSelector } from '../store';
+import { Pips } from './Pips';
 import { answered, cleared, moved, started } from './quizSlice';
+
+const KEYS = ['A', 'B', 'C', 'D'];
 
 /** `/quiz`: choose a category and difficulty, or carry on with the quiz in progress. */
 export function QuizPage() {
@@ -57,9 +60,21 @@ function QuizSetup() {
   }
 
   return (
-    <section className="card" aria-labelledby="setup-heading">
-      <h1 id="setup-heading">Start a quiz</h1>
-      <p className="hint-top">10 questions. Easy answers score 1 point, medium 2 and hard 3.</p>
+    <section className="card setup" aria-labelledby="setup-heading">
+      <div>
+        <h1 id="setup-heading">Pick a round</h1>
+        <p className="lede">
+          Ten questions from Open Trivia DB. Leave either choice open for a mix.
+        </p>
+        <dl className="points-key">
+          <dt>Easy</dt>
+          <dd>1 point</dd>
+          <dt>Medium</dt>
+          <dd>2 points</dd>
+          <dt>Hard</dt>
+          <dd>3 points</dd>
+        </dl>
+      </div>
       <form onSubmit={(e) => void onSubmit(e)}>
         <label>
           Category
@@ -100,12 +115,37 @@ function QuizPlayer() {
   const navigate = useNavigate();
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const choices = attempt?.questions[current]?.choices;
+  const isLast = attempt ? current === attempt.questions.length - 1 : false;
+
+  // A–D or 1–4 picks a choice, Enter moves on. Typing in a field or pressing a button is left alone.
+  useEffect(() => {
+    if (!choices) return;
+    const options = choices;
+    function onKey(event: KeyboardEvent) {
+      if (event.altKey || event.ctrlKey || event.metaKey) return;
+      const target = event.target as HTMLElement;
+      if (target.closest('select, textarea, input:not([type=radio])')) return;
+      const key = event.key.toUpperCase();
+      const index = KEYS.indexOf(key) >= 0 ? KEYS.indexOf(key) : '1234'.indexOf(key);
+      if (index >= 0 && index < options.length) {
+        event.preventDefault();
+        dispatch(answered({ index: current, choice: options[index]! }));
+      } else if (key === 'ENTER' && !isLast && !target.closest('button, a')) {
+        event.preventDefault();
+        dispatch(moved(current + 1));
+      }
+    }
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [choices, current, isLast, dispatch]);
+
   if (!attempt) return null;
 
   const question = attempt.questions[current]!;
   const total = attempt.questions.length;
-  const isLast = current === total - 1;
   const unanswered = answers.filter((a) => a === null).length;
+  const lastKey = KEYS[question.choices.length - 1];
 
   async function submit() {
     if (!attempt) return;
@@ -124,31 +164,41 @@ function QuizPlayer() {
   }
 
   return (
-    <section className="card" aria-labelledby="question-heading">
-      <p className="hint-top">
-        {attempt.categoryName} · Question {current + 1} of {total}
-      </p>
-      <progress value={current + 1} max={total} aria-label="Progress" />
-      <fieldset>
-        <legend id="question-heading">{question.question}</legend>
-        {question.choices.map((choice) => (
-          <label key={choice} className="choice">
-            <input
-              type="radio"
-              name={`q${current}`}
-              checked={answers[current] === choice}
-              onChange={() => dispatch(answered({ index: current, choice }))}
-            />
-            {choice}
-          </label>
-        ))}
-      </fieldset>
+    <section className="play" aria-labelledby="question-heading">
+      <div className="play-meta">
+        <span>{attempt.categoryName}</span>
+        <span className="mono">
+          {String(current + 1).padStart(2, '0')} / {total}
+        </span>
+      </div>
+      <Pips
+        label={`Question ${current + 1} of ${total}, ${total - unanswered} answered`}
+        states={answers.map((a, i) => (i === current ? 'current' : a === null ? 'empty' : 'done'))}
+      />
+      <div className="question-card" key={current}>
+        <fieldset>
+          <legend id="question-heading">{question.question}</legend>
+          <div className="choices">
+            {question.choices.map((choice, i) => (
+              <label key={choice} className="choice" data-key={KEYS[i]}>
+                <input
+                  type="radio"
+                  name={`q${current}`}
+                  checked={answers[current] === choice}
+                  onChange={() => dispatch(answered({ index: current, choice }))}
+                />
+                {choice}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      </div>
       {error && (
         <p role="alert" className="error">
           {error}
         </p>
       )}
-      <div className="row">
+      <div className="play-actions">
         <button
           type="button"
           className="secondary"
@@ -157,6 +207,14 @@ function QuizPlayer() {
         >
           Back
         </button>
+        <p className="keys-hint" aria-hidden="true">
+          <kbd>A</kbd>–<kbd>{lastKey}</kbd> to answer
+          {!isLast && (
+            <>
+              , <kbd>Enter</kbd> for next
+            </>
+          )}
+        </p>
         {isLast ? (
           <button type="button" onClick={() => void submit()} disabled={pending}>
             {pending ? 'Submitting…' : 'Submit answers'}

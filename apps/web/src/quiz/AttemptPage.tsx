@@ -2,7 +2,9 @@ import type { Attempt, AttemptResponse } from '@quizify/shared';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { api, errorMessage } from '../api';
+import { Icon } from '../icons';
 import { useAppDispatch } from '../store';
+import { Pips } from './Pips';
 import { started } from './quizSlice';
 
 /** `/attempts/:id`: the result and answer review, or a way back into an unfinished quiz. */
@@ -25,7 +27,7 @@ export function AttemptPage() {
 
   if (error)
     return (
-      <section className="card">
+      <section className="card narrow">
         <p role="alert" className="error">
           {error}
         </p>
@@ -36,7 +38,7 @@ export function AttemptPage() {
 
   if (attempt.status === 'in_progress') {
     return (
-      <section className="card">
+      <section className="card narrow">
         <h1>Quiz not finished</h1>
         <p>
           {attempt.categoryName} · {attempt.questions.length} questions
@@ -54,16 +56,29 @@ export function AttemptPage() {
     );
   }
 
+  const total = attempt.questions.length;
   return (
     <>
-      <section className="card" aria-labelledby="result-heading">
-        <h1 id="result-heading">
-          {attempt.correctCount} of {attempt.questions.length} correct
-        </h1>
-        <p className="score">{attempt.score} points</p>
-        <p className="hint-top">
+      <section className="card result" aria-labelledby="result-heading">
+        <p className="eyebrow">
           {attempt.categoryName} · {attempt.difficulty ?? 'any difficulty'}
         </p>
+        <h1 id="result-heading" className="scoreboard">
+          <span aria-hidden="true">
+            {attempt.correctCount}
+            <span className="out-of">/{total}</span>
+          </span>
+          <span className="sr-only">
+            {attempt.correctCount} of {total} correct
+          </span>
+        </h1>
+        <Pips
+          label={`${attempt.correctCount} right, ${total - attempt.correctCount} wrong or skipped`}
+          states={attempt.questions.map((q) =>
+            q.isCorrect ? 'right' : q.chosenAnswer === null ? 'empty' : 'wrong',
+          )}
+        />
+        <p className="score mono">{attempt.score} points</p>
         <div className="row">
           <Link to="/quiz" className="button">
             Play again
@@ -74,14 +89,24 @@ export function AttemptPage() {
       <section className="card" aria-labelledby="review-heading">
         <h2 id="review-heading">Answers</h2>
         <ol className="review">
-          {attempt.questions.map((q) => (
-            <li key={q.position} className={q.isCorrect ? 'right' : 'wrong'}>
-              <p>{q.question}</p>
-              <p>
-                {q.isCorrect ? '✓ ' : '✗ '}
-                Your answer: {q.chosenAnswer ?? 'skipped'}
-                {!q.isCorrect && <> · Correct: {q.correctAnswer}</>}
-              </p>
+          {attempt.questions.map((q, i) => (
+            <li
+              key={q.position}
+              className={q.isCorrect ? 'right' : q.chosenAnswer === null ? 'skipped' : 'wrong'}
+            >
+              <span className="num mono" aria-hidden="true">
+                {String(i + 1).padStart(2, '0')}
+              </span>
+              <div>
+                <p>{q.question}</p>
+                <p className="verdict">
+                  <Icon name={q.isCorrect ? 'check' : q.chosenAnswer === null ? 'minus' : 'x'} />
+                  <span>
+                    Your answer: {q.chosenAnswer ?? 'skipped'}
+                    {!q.isCorrect && <> · Correct: {q.correctAnswer}</>}
+                  </span>
+                </p>
+              </div>
             </li>
           ))}
         </ol>
