@@ -61,6 +61,37 @@ In the client, `apps/web/src/api.ts` sends every request. When one gets `401`, i
 
 Register and login are rate-limited per IP (20 requests per 10 minutes). Every non-GET request to `/api` must be `application/json`.
 
+### Quizzes and scoring
+
+| Endpoint                        | Does                                                                                                     |
+| ------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `GET /api/categories`           | Open Trivia DB categories, sorted by name. Public.                                                       |
+| `POST /api/attempts`            | Starts a 10-question attempt for `{ categoryId, difficulty }` (either may be `null` for any). `201`.     |
+| `GET /api/attempts/:id`         | The caller's own attempt. Correct answers are included only once it is finished. `404` for anyone else.  |
+| `POST /api/attempts/:id/finish` | Takes `{ answers }`, one choice or `null` per question, scores them and returns the review. `409` twice. |
+| `GET /api/me/attempts?page=`    | The caller's attempts, newest first, 10 per page.                                                        |
+
+Starting an attempt copies its questions into `attempt_questions` with the choices already shuffled, so the attempt can be resumed and scored later without calling the trivia API again. Finishing runs in one transaction: the attempt moves from `in_progress` to `finished` with a conditional update, so two concurrent submissions cannot both score it. Points per correct answer are 1 for easy, 2 for medium and 3 for hard questions.
+
+```mermaid
+sequenceDiagram
+  participant B as Browser
+  participant A as API
+  participant T as Open Trivia DB
+  participant P as PostgreSQL
+  B->>A: POST /api/attempts
+  A->>T: questions (only on a cache miss)
+  A->>P: insert attempt + 10 questions with shuffled choices
+  A-->>B: questions and choices, no answers
+  B->>A: POST /api/attempts/:id/finish (chosen answers)
+  A->>P: mark finished, store score and each answer
+  A-->>B: score + review with correct answers
+```
+
+The API keeps up to 50 questions per category and difficulty in memory for 24 hours and samples 10 per attempt. The trivia API allows one request per 5 seconds per IP; when it says it is busy the API returns `503` with `Retry-After: 5`, and `422` when a category has too few questions at that difficulty. Starting attempts is rate-limited to 30 per 10 minutes per IP.
+
+The client keeps the in-progress attempt and chosen answers in Redux, so `/quiz` survives navigation inside the app; after a reload, the attempt page (linked from History) offers to resume it.
+
 ## Planned
 
-Data model, API surface and the scoring flow are described in the project brief and will be documented here as each part lands.
+- Live leaderboard: a Redis sorted set updated when an attempt finishes, pushed to clients over Socket.IO.

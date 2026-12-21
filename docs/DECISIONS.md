@@ -51,3 +51,11 @@ Tokens live in httpOnly cookies so page scripts, including injected ones, cannot
 ## 12. React Router 7, not 8
 
 React Router 8 requires React 19. The client stays on React 18 for now, so it uses React Router 7.18 in declarative mode (`<BrowserRouter>` and `<Routes>`), which needs no framework build plugin.
+
+## 13. Copy questions into each attempt
+
+An attempt stores its own questions, shuffled choices and correct answers instead of referencing a shared question table. Scoring never depends on the trivia API or a cache still having the question, and a finished attempt's review stays the same forever. The cost is some duplicated text per attempt, which is small at 10 questions.
+
+## 14. In-memory question pool per category and difficulty
+
+The Open Trivia DB allows one request per 5 seconds per IP, too slow to call on every quiz start. The API fetches up to 50 questions per category and difficulty once and serves random samples of 10 from it for 24 hours. The cache lives in process memory because there is one API instance; it should move to Redis when there is more than one.

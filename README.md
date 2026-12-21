@@ -2,7 +2,7 @@
 
 A quiz app where the server, not the browser, scores every answer and ranks players on a live leaderboard. TypeScript rebuild of [Quizify v1](https://github.com/karan2oo3/quizify).
 
-**Status:** in development. Accounts work end to end: sign-up, log-in and account pages in the client, backed by the API. Quizzes, scoring and the leaderboard are next. No live deployment yet.
+**Status:** in development. Accounts and quizzes work end to end: sign up, play a 10-question quiz, see your score and review, and browse past attempts. The leaderboard is next. No live deployment yet.
 
 ## Features
 
@@ -10,13 +10,14 @@ Built:
 
 - Email and password accounts: Argon2id password hashes, a short-lived JWT and a rotating refresh token, both in httpOnly cookies
 - Sign-up, log-in and account pages; signed-out visitors are sent to log in, and expired access tokens are refreshed without logging you out
+- Quizzes by category and difficulty from the Open Trivia Database, cached by the API
+- Server-side scoring: the client only sends chosen answers and sees correct answers only after finishing
+- Results page with a per-question review, and paginated attempt history
 
 Planned (see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)):
 
-- Quizzes by category and difficulty from the Open Trivia Database, cached by the API
-- Server-side scoring: the client only sends chosen answers
 - Live leaderboard backed by a Redis sorted set and pushed over Socket.IO
-- Paginated attempt history, profile page, light and dark theme
+- Profile page, light and dark theme
 
 ## Stack
 
@@ -65,7 +66,8 @@ None yet. Latency and load numbers will be added here only once measured on the 
 ## Known limitations
 
 - Login rate limiting is kept in memory, so it is per API instance.
-- Quizzes, scoring, the leaderboard and the client screens are still to be built.
+- The question pool cache is in memory, so each API instance fetches its own from the Open Trivia Database.
+- The leaderboard is still to be built.
 
 ## License
 

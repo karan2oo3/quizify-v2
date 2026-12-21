@@ -22,7 +22,7 @@ Run lint, typecheck, test and build before calling any task done.
 - ESM everywhere. Relative imports in `apps/api` use `.js` extensions (NodeNext).
 - Import from `@quizify/shared` with `import type` only.
 - Exact dependency versions (`npm install -E`).
-- Prisma client is generated into `apps/api/src/generated` (gitignored) by `npm install`; import it from `generated/prisma/client.js`.
+- Prisma client is generated into `apps/api/src/generated` (gitignored) by `npm install` and `db:migrate`; import it from `generated/prisma/client.js`.
 - TypeScript stays on 6.0.x until `typescript-eslint` supports 7 (see `docs/DECISIONS.md`).
 - Commits: small, imperative, Conventional Commit prefixes; real dates only.
 - Work on short branches and open PRs into `main`.
