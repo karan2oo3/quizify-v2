@@ -5,6 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApp } from './app.js';
 import { loadDotEnv } from './config.js';
 import { fakeTrivia, offlineAuth } from './test/auth-deps.js';
+import { memoryLeaderboard } from './leaderboard/board.js';
 
 // Runs against the real services from `docker compose up -d` (or CI service containers).
 loadDotEnv();
@@ -26,6 +27,7 @@ describe.skipIf(!DATABASE_URL || !REDIS_URL)('GET /health against real services'
     const app = createApp({
       auth: offlineAuth(),
       trivia: fakeTrivia(),
+      leaderboard: memoryLeaderboard(),
       checks: {
         postgres: () => pool.query('SELECT 1'),
         redis: () => redis.ping(),

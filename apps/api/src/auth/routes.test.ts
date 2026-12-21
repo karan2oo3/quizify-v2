@@ -2,11 +2,17 @@ import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 import { createApp } from '../app.js';
 import { fakeTrivia, offlineAuth } from '../test/auth-deps.js';
+import { memoryLeaderboard } from '../leaderboard/board.js';
 import { signAccessToken } from './tokens.js';
 
 const up = () => Promise.resolve();
 const app = (auth = offlineAuth()) =>
-  createApp({ auth, trivia: fakeTrivia(), checks: { postgres: up, redis: up } });
+  createApp({
+    auth,
+    trivia: fakeTrivia(),
+    leaderboard: memoryLeaderboard(),
+    checks: { postgres: up, redis: up },
+  });
 
 describe('auth routes without a database', () => {
   it.each([
