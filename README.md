@@ -2,13 +2,16 @@
 
 A quiz app where the server, not the browser, scores every answer and ranks players on a live leaderboard. TypeScript rebuild of [Quizify v1](https://github.com/karan2oo3/quizify).
 
-**Status:** in development. Only the project scaffold and health check exist so far. No live deployment yet.
+**Status:** in development. The API has accounts (register, log in, log out, token refresh) and a health check; quizzes, scoring and the leaderboard are next. No client screens or live deployment yet.
 
 ## Features
 
+Built:
+
+- Email and password accounts: Argon2id password hashes, a short-lived JWT and a rotating refresh token, both in httpOnly cookies
+
 Planned (see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)):
 
-- Email and password accounts with JWTs in httpOnly cookies
 - Quizzes by category and difficulty from the Open Trivia Database, cached by the API
 - Server-side scoring: the client only sends chosen answers
 - Live leaderboard backed by a Redis sorted set and pushed over Socket.IO
@@ -20,7 +23,7 @@ Planned (see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)):
 | ------- | ---------------------------------------------------------------- |
 | Client  | React 18, TypeScript, Vite                                       |
 | API     | Node.js, TypeScript, Express 5, Socket.IO                        |
-| Data    | PostgreSQL, Redis                                                |
+| Data    | PostgreSQL with Prisma 7, Redis                                  |
 | Tests   | Vitest, Supertest                                                |
 | Tooling | npm workspaces, ESLint, Prettier, Docker Compose, GitHub Actions |
 
@@ -34,8 +37,9 @@ Requires Node.js 26 and Docker.
 
 ```powershell
 Copy-Item .env.example .env
-docker compose up -d
+docker compose up -d --wait
 npm install
+npm run db:deploy -w apps/api
 npm run dev
 ```
 
@@ -51,7 +55,7 @@ npm test
 npm run build
 ```
 
-`npm test` runs unit tests in every workspace. The API's integration test checks `/health` against the real PostgreSQL and Redis from Docker Compose; it is skipped when `DATABASE_URL` is not set. CI runs all of the above on every push and pull request.
+`npm test` runs unit tests in every workspace. The API's integration tests run against the real PostgreSQL and Redis from Docker Compose: `/health`, and the full account flow (register, log in, refresh-token rotation and reuse, log out). They are skipped when `DATABASE_URL` is not set. CI runs all of the above on every push and pull request.
 
 ## Measurements
 
@@ -59,7 +63,8 @@ None yet. Latency and load numbers will be added here only once measured on the 
 
 ## Known limitations
 
-Everything beyond the health check is still to be built.
+- Login rate limiting is kept in memory, so it is per API instance.
+- Quizzes, scoring, the leaderboard and the client screens are still to be built.
 
 ## License
 

@@ -29,3 +29,21 @@ The API does not wait for Redis to connect before listening. `/health` returns `
 ## 7. Dependencies pinned exactly
 
 All versions are exact (`npm install -E`) so CI and local installs match. The `esbuild` postinstall script is denied: it only verifies the platform binary, which npm already installs as an optional dependency.
+
+## 8. Prisma 7.10, not the 8.0 release candidate
+
+npm's `latest` tag for the `prisma` CLI points at an 8.0 release candidate while `@prisma/client` is on 7.10. Both are pinned to 7.10.1. Prisma 7 talks to PostgreSQL through the `pg` driver (`@prisma/adapter-pg`), so the health check and Prisma share one driver.
+
+The Prisma CLI's own install scripts are denied in `allowScripts`; it downloads its migration engine on first use instead. `effect`, which the CLI uses to read `prisma.config.ts`, is overridden to 3.22.6 to clear a ReDoS advisory in the version Prisma pins.
+
+## 9. Argon2id from `node:crypto`
+
+Node 26 ships Argon2id, so passwords need no native add-on. Parameters are OWASP's minimum (19 MiB, 2 passes, 1 lane) and stored in the hash string, so they can be raised later without breaking old hashes. An unknown email is checked against a dummy hash, so login timing does not reveal which emails have accounts.
+
+## 10. Short JWT plus a stored, rotating refresh token
+
+The access token is a stateless 15-minute JWT, so protected routes need no database read. The refresh token is random, stored only as a hash, and replaced on every use. A refresh token that was already replaced coming back means a copy leaked, so every session for that user is revoked. Logout revokes the token for real, which a JWT-only design cannot do.
+
+## 11. Cookies, not `Authorization` headers
+
+Tokens live in httpOnly cookies so page scripts, including injected ones, cannot read them. CSRF is handled by `SameSite=Lax` plus requiring `application/json` on every non-GET request, which a cross-site form cannot send. This assumes the client and API share a site: Vite proxies `/api` in development, and the deployed client will need the same (a host rewrite) rather than calling a different domain.

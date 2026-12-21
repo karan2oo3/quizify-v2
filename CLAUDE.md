@@ -7,6 +7,8 @@ npm workspaces monorepo: `apps/api` (Express 5 + Socket.IO), `apps/web` (React 1
 | Task                       | Command                                                        |
 | -------------------------- | -------------------------------------------------------------- |
 | Start Postgres + Redis     | `docker compose up -d --wait`                                  |
+| Apply migrations           | `npm run db:deploy -w apps/api`                                |
+| New migration after schema | `npm run db:migrate -w apps/api -- --name <change>`            |
 | Dev (API :4000, web :5173) | `npm run dev`                                                  |
 | Lint + format check        | `npm run lint` (fix formatting with `npm run format`)          |
 | Typecheck                  | `npm run typecheck`                                            |
@@ -20,6 +22,7 @@ Run lint, typecheck, test and build before calling any task done.
 - ESM everywhere. Relative imports in `apps/api` use `.js` extensions (NodeNext).
 - Import from `@quizify/shared` with `import type` only.
 - Exact dependency versions (`npm install -E`).
+- Prisma client is generated into `apps/api/src/generated` (gitignored) by `npm install`; import it from `generated/prisma/client.js`.
 - TypeScript stays on 6.0.x until `typescript-eslint` supports 7 (see `docs/DECISIONS.md`).
 - Commits: small, imperative, Conventional Commit prefixes; real dates only.
 - Work on short branches and open PRs into `main`.
