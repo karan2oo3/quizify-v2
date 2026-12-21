@@ -2,7 +2,7 @@
 
 A quiz app where the server, not the browser, scores every answer and ranks players on a live leaderboard. TypeScript rebuild of [Quizify v1](https://github.com/karan2oo3/quizify).
 
-**Status:** in development. Accounts and quizzes work end to end: sign up, play a 10-question quiz, see your score and review, and browse past attempts. The leaderboard is next. No live deployment yet.
+**Status:** in development. Accounts, quizzes and the leaderboard work end to end: sign up, play a timed 10-question quiz, see your score, check your answers, and climb a live leaderboard. No live deployment yet.
 
 ## Features
 
@@ -12,13 +12,15 @@ Built:
 - Sign-up, log-in and account pages; signed-out visitors are sent to log in, and expired access tokens are refreshed without logging you out
 - Quizzes by category and difficulty from the Open Trivia Database, cached by the API
 - Server-side scoring: the client only sends chosen answers and sees correct answers only after finishing
-- Results page with a per-question review, and paginated attempt history
+- Timed questions: 30 seconds to answer; once you pick, the answer locks in after 15 seconds unless you move on first
+- Play page with the setup form next to a live leaderboard (total points, pushed over Socket.IO when anyone finishes)
+- Results page with score, accuracy, points, leaderboard rank, best streak and a per-difficulty breakdown; the full question review folds away under "Check your answers"
+- Paginated attempt history
 - Keyboard play: A–D or 1–4 picks an answer, Enter moves to the next question
 - Light and dark theme, following the system setting
 
 Planned (see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)):
 
-- Live leaderboard backed by a Redis sorted set and pushed over Socket.IO
 - Profile page
 
 ## Stack
@@ -69,7 +71,7 @@ None yet. Latency and load numbers will be added here only once measured on the 
 
 - Login rate limiting is kept in memory, so it is per API instance.
 - The question pool cache is in memory, so each API instance fetches its own from the Open Trivia Database.
-- The leaderboard is still to be built.
+- Question timers run in the browser. The server does not check how long an answer took.
 
 ## License
 
