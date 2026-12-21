@@ -4,6 +4,7 @@ import { createClient } from 'redis';
 import { Server } from 'socket.io';
 import { createApp } from './app.js';
 import { loadConfig, loadDotEnv } from './config.js';
+import { createPrisma } from './db.js';
 
 loadDotEnv();
 const config = loadConfig();
@@ -16,7 +17,10 @@ redis.on('error', (error: Error) => console.error('[redis]', error.message));
 // Not awaited: the API should start (and report "down" on /health) even if Redis is unreachable.
 redis.connect().catch((error: unknown) => console.error('[redis] connect failed', error));
 
+const prisma = createPrisma(config.databaseUrl);
+
 const app = createApp({
+  auth: { prisma, jwtSecret: config.jwtSecret, secureCookies: config.secureCookies },
   checks: {
     postgres: () => pool.query('SELECT 1'),
     redis: async () => {
@@ -38,7 +42,11 @@ httpServer.listen(config.port, () => {
 async function shutdown(signal: string): Promise<void> {
   console.log(`${signal} received, shutting down`);
   await io.close();
-  await Promise.allSettled([pool.end(), redis.isOpen ? redis.close() : Promise.resolve()]);
+  await Promise.allSettled([
+    pool.end(),
+    prisma.$disconnect(),
+    redis.isOpen ? redis.close() : Promise.resolve(),
+  ]);
   process.exit(0);
 }
 

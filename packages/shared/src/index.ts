@@ -11,3 +11,19 @@ export interface HealthResponse {
     redis: ServiceStatus;
   };
 }
+
+export interface AuthUser {
+  id: string;
+  email: string;
+  displayName: string;
+}
+
+/** Body of a successful register, login, refresh or `GET /api/me`. */
+export interface AuthResponse {
+  user: AuthUser;
+}
+
+/** Body of every 4xx/5xx response from `/api`. */
+export interface ApiError {
+  error: string;
+}

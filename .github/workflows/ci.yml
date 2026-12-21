@@ -50,6 +50,8 @@ jobs:
         run: npm run lint
       - name: Typecheck
         run: npm run typecheck
+      - name: Apply database migrations
+        run: npm run db:deploy -w apps/api
       - name: Test (unit + integration against Postgres and Redis)
         run: npm test
       - name: Build

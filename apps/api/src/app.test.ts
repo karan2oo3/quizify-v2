@@ -1,6 +1,7 @@
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 import { createApp } from './app.js';
+import { offlineAuth } from './test/auth-deps.js';
 
 const up = () => Promise.resolve();
 const down = () => Promise.reject(new Error('connection refused'));
@@ -8,7 +9,7 @@ const hang = () => new Promise<never>(() => {});
 
 describe('GET /health', () => {
   it('returns 200 when Postgres and Redis are up', async () => {
-    const app = createApp({ checks: { postgres: up, redis: up } });
+    const app = createApp({ auth: offlineAuth(), checks: { postgres: up, redis: up } });
 
     const res = await request(app).get('/health');
 
@@ -17,7 +18,7 @@ describe('GET /health', () => {
   });
 
   it('returns 503 and names the failing service when one is down', async () => {
-    const app = createApp({ checks: { postgres: up, redis: down } });
+    const app = createApp({ auth: offlineAuth(), checks: { postgres: up, redis: down } });
 
     const res = await request(app).get('/health');
 
@@ -26,7 +27,11 @@ describe('GET /health', () => {
   });
 
   it('marks a check that never answers as down after the timeout', async () => {
-    const app = createApp({ checks: { postgres: hang, redis: up }, healthTimeoutMs: 50 });
+    const app = createApp({
+      auth: offlineAuth(),
+      checks: { postgres: hang, redis: up },
+      healthTimeoutMs: 50,
+    });
 
     const res = await request(app).get('/health');
 
@@ -35,7 +40,7 @@ describe('GET /health', () => {
   });
 
   it('does not expose the Express fingerprint header', async () => {
-    const app = createApp({ checks: { postgres: up, redis: up } });
+    const app = createApp({ auth: offlineAuth(), checks: { postgres: up, redis: up } });
 
     const res = await request(app).get('/health');
 
