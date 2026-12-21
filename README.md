@@ -2,13 +2,14 @@
 
 A quiz app where the server, not the browser, scores every answer and ranks players on a live leaderboard. TypeScript rebuild of [Quizify v1](https://github.com/karan2oo3/quizify).
 
-**Status:** in development. The API has accounts (register, log in, log out, token refresh) and a health check; quizzes, scoring and the leaderboard are next. No client screens or live deployment yet.
+**Status:** in development. Accounts work end to end: sign-up, log-in and account pages in the client, backed by the API. Quizzes, scoring and the leaderboard are next. No live deployment yet.
 
 ## Features
 
 Built:
 
 - Email and password accounts: Argon2id password hashes, a short-lived JWT and a rotating refresh token, both in httpOnly cookies
+- Sign-up, log-in and account pages; signed-out visitors are sent to log in, and expired access tokens are refreshed without logging you out
 
 Planned (see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)):
 
@@ -21,7 +22,7 @@ Planned (see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)):
 
 | Layer   | Choice                                                           |
 | ------- | ---------------------------------------------------------------- |
-| Client  | React 18, TypeScript, Vite                                       |
+| Client  | React 18, TypeScript, Vite, React Router 7, Redux Toolkit        |
 | API     | Node.js, TypeScript, Express 5, Socket.IO                        |
 | Data    | PostgreSQL with Prisma 7, Redis                                  |
 | Tests   | Vitest, Supertest                                                |
@@ -44,7 +45,7 @@ npm run dev
 ```
 
 - API: http://localhost:4000/health
-- Client: http://localhost:5173
+- Client: http://localhost:5173 (sign up at `/register`)
 
 ## Tests
 
