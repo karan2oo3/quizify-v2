@@ -5,21 +5,32 @@ import type {
   Difficulty,
   FinishAttemptRequest,
   InProgressAttempt,
+  QuizQuestion,
   StartAttemptRequest,
 } from '@quizify/shared';
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react';
 import { useNavigate } from 'react-router';
 import { api, errorMessage } from '../api';
 import { useAppDispatch, useAppSelector } from '../store';
+import { Leaderboard } from './Leaderboard';
 import { Pips } from './Pips';
 import { answered, cleared, moved, started } from './quizSlice';
 
 const KEYS = ['A', 'B', 'C', 'D'];
+export const ANSWER_SECONDS = 30;
+export const LOCK_SECONDS = 15;
+const POINTS: Record<Difficulty, number> = { easy: 1, medium: 2, hard: 3 };
 
-/** `/quiz`: choose a category and difficulty, or carry on with the quiz in progress. */
+/** The play page: pick a round next to the leaderboard, or carry on with the quiz in progress. */
 export function QuizPage() {
   const attempt = useAppSelector((s) => s.quiz.attempt);
-  return attempt ? <QuizPlayer /> : <QuizSetup />;
+  if (attempt) return <QuizPlayer />;
+  return (
+    <div className="play-home">
+      <QuizSetup />
+      <Leaderboard />
+    </div>
+  );
 }
 
 function QuizSetup() {
@@ -61,10 +72,11 @@ function QuizSetup() {
 
   return (
     <section className="card setup" aria-labelledby="setup-heading">
-      <div>
+      <div className="setup-intro">
         <h1 id="setup-heading">Pick a round</h1>
         <p className="lede">
-          Ten questions from Open Trivia DB. Leave either choice open for a mix.
+          Ten questions, {ANSWER_SECONDS} seconds each. Once you pick an answer it locks in after{' '}
+          {LOCK_SECONDS} seconds, so you can still change your mind.
         </p>
         <dl className="points-key">
           <dt>Easy</dt>
@@ -115,41 +127,14 @@ function QuizPlayer() {
   const navigate = useNavigate();
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
-  const choices = attempt?.questions[current]?.choices;
-  const isLast = attempt ? current === attempt.questions.length - 1 : false;
-
-  // A–D or 1–4 picks a choice, Enter moves on. Typing in a field or pressing a button is left alone.
-  useEffect(() => {
-    if (!choices) return;
-    const options = choices;
-    function onKey(event: KeyboardEvent) {
-      if (event.altKey || event.ctrlKey || event.metaKey) return;
-      const target = event.target as HTMLElement;
-      if (target.closest('select, textarea, input:not([type=radio])')) return;
-      const key = event.key.toUpperCase();
-      const index = KEYS.indexOf(key) >= 0 ? KEYS.indexOf(key) : '1234'.indexOf(key);
-      if (index >= 0 && index < options.length) {
-        event.preventDefault();
-        dispatch(answered({ index: current, choice: options[index]! }));
-      } else if (key === 'ENTER' && !isLast && !target.closest('button, a')) {
-        event.preventDefault();
-        dispatch(moved(current + 1));
-      }
-    }
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [choices, current, isLast, dispatch]);
-
   if (!attempt) return null;
 
-  const question = attempt.questions[current]!;
   const total = attempt.questions.length;
-  const unanswered = answers.filter((a) => a === null).length;
-  const lastKey = KEYS[question.choices.length - 1];
+  const isLast = current === total - 1;
+  const answeredCount = answers.filter((a) => a !== null).length;
 
   async function submit() {
-    if (!attempt) return;
-    if (unanswered > 0 && !window.confirm(`${unanswered} unanswered. Submit anyway?`)) return;
+    if (!attempt || pending) return;
     setPending(true);
     setError(null);
     try {
@@ -163,6 +148,12 @@ function QuizPlayer() {
     }
   }
 
+  // Time ran out, or the player moved on: next question, or submit after the last one.
+  function done() {
+    if (isLast) void submit();
+    else dispatch(moved(current + 1));
+  }
+
   return (
     <section className="play" aria-labelledby="question-heading">
       <div className="play-meta">
@@ -172,59 +163,178 @@ function QuizPlayer() {
         </span>
       </div>
       <Pips
-        label={`Question ${current + 1} of ${total}, ${total - unanswered} answered`}
+        label={`Question ${current + 1} of ${total}, ${answeredCount} answered`}
         states={answers.map((a, i) => (i === current ? 'current' : a === null ? 'empty' : 'done'))}
       />
-      <div className="question-card" key={current}>
+      <QuestionRound
+        key={current}
+        question={attempt.questions[current]!}
+        index={current}
+        answer={answers[current] ?? null}
+        onAnswer={(choice) => dispatch(answered({ index: current, choice }))}
+        onDone={done}
+        actionLabel={pending ? 'Submitting…' : isLast ? 'Submit answers' : null}
+        busy={pending}
+      />
+      {error && (
+        <p role="alert" className="error">
+          {error}
+        </p>
+      )}
+    </section>
+  );
+}
+
+interface RoundProps {
+  question: QuizQuestion;
+  index: number;
+  answer: string | null;
+  onAnswer: (choice: string) => void;
+  onDone: () => void;
+  /** Overrides the Next/Skip label, for the last question. */
+  actionLabel: string | null;
+  busy: boolean;
+}
+
+/**
+ * One question on its timer. Mounted fresh for every question (keyed by index), so the clock and
+ * the entrance animation restart with it. Picking an answer swaps the 30 s clock for a 15 s lock-in.
+ */
+function QuestionRound({
+  question,
+  index,
+  answer,
+  onAnswer,
+  onDone,
+  actionLabel,
+  busy,
+}: RoundProps) {
+  const [clock, setClock] = useState<{ phase: 'answer' | 'lock'; endsAt: number }>(() => ({
+    phase: 'answer',
+    endsAt: Date.now() + ANSWER_SECONDS * 1000,
+  }));
+  const [now, setNow] = useState(() => Date.now());
+  const doneRef = useRef(onDone);
+  const fired = useRef(false);
+
+  useEffect(() => {
+    const tick = setInterval(() => {
+      const t = Date.now();
+      setNow(t);
+      if (t >= clock.endsAt && !fired.current) {
+        fired.current = true;
+        doneRef.current();
+      }
+    }, 100);
+    return () => clearInterval(tick);
+  }, [clock.endsAt]);
+
+  function pick(choice: string) {
+    onAnswer(choice);
+    // Changing your mind does not buy more time: the lock-in clock starts once.
+    if (clock.phase === 'answer') {
+      setClock({ phase: 'lock', endsAt: Date.now() + LOCK_SECONDS * 1000 });
+    }
+  }
+
+  function moveOn() {
+    if (busy) return;
+    fired.current = true;
+    onDone();
+  }
+
+  // A–D or 1–4 picks a choice, Enter moves on. Typing in a field or pressing a button is left alone.
+  const pickRef = useRef(pick);
+  const moveOnRef = useRef(moveOn);
+  // Timer and key handlers outlive a render, so they call the latest callbacks through refs.
+  useEffect(() => {
+    doneRef.current = onDone;
+    pickRef.current = pick;
+    moveOnRef.current = moveOn;
+  });
+  useEffect(() => {
+    function onKey(event: KeyboardEvent) {
+      if (event.altKey || event.ctrlKey || event.metaKey) return;
+      const target = event.target as HTMLElement;
+      if (target.closest('select, textarea, input:not([type=radio])')) return;
+      const key = event.key.toUpperCase();
+      const i = KEYS.indexOf(key) >= 0 ? KEYS.indexOf(key) : '1234'.indexOf(key);
+      if (i >= 0 && i < question.choices.length) {
+        event.preventDefault();
+        pickRef.current(question.choices[i]!);
+      } else if (key === 'ENTER' && !target.closest('button, a')) {
+        event.preventDefault();
+        moveOnRef.current();
+      }
+    }
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [question]);
+
+  const span = (clock.phase === 'answer' ? ANSWER_SECONDS : LOCK_SECONDS) * 1000;
+  const left = Math.max(0, clock.endsAt - now);
+  const seconds = Math.ceil(left / 1000);
+  const lastKey = KEYS[question.choices.length - 1];
+
+  return (
+    <>
+      <div className="question-card">
+        <div className="round-head">
+          <span className="chip">
+            {question.difficulty} · {POINTS[question.difficulty]}{' '}
+            {POINTS[question.difficulty] === 1 ? 'point' : 'points'}
+          </span>
+          <div
+            className={`timer ${clock.phase}${seconds <= 5 ? ' low' : ''}`}
+            role="timer"
+            aria-label={clock.phase === 'answer' ? 'Time to answer' : 'Locking in'}
+          >
+            <span className="timer-track" aria-hidden="true">
+              <span className="timer-fill" style={{ transform: `scaleX(${left / span})` }} />
+            </span>
+            <span className="mono timer-secs">{seconds}s</span>
+          </div>
+        </div>
         <fieldset>
           <legend id="question-heading">{question.question}</legend>
           <div className="choices">
             {question.choices.map((choice, i) => (
-              <label key={choice} className="choice" data-key={KEYS[i]}>
+              <label
+                key={choice}
+                className="choice"
+                data-key={KEYS[i]}
+                style={{ '--i': i } as CSSProperties}
+              >
                 <input
                   type="radio"
-                  name={`q${current}`}
-                  checked={answers[current] === choice}
-                  onChange={() => dispatch(answered({ index: current, choice }))}
+                  name={`q${index}`}
+                  checked={answer === choice}
+                  onChange={() => pick(choice)}
                 />
                 {choice}
               </label>
             ))}
           </div>
         </fieldset>
-      </div>
-      {error && (
-        <p role="alert" className="error">
-          {error}
+        <p className="lock-note" aria-live="polite">
+          {clock.phase === 'lock'
+            ? `Locking in your answer in ${seconds}s. You can still change it.`
+            : ' '}
         </p>
-      )}
+      </div>
       <div className="play-actions">
+        <p className="keys-hint" aria-hidden="true">
+          <kbd>A</kbd>–<kbd>{lastKey}</kbd> to answer, <kbd>Enter</kbd> to move on
+        </p>
         <button
           type="button"
-          className="secondary"
-          onClick={() => dispatch(moved(current - 1))}
-          disabled={current === 0}
+          className={answer === null && !actionLabel ? 'secondary' : undefined}
+          onClick={moveOn}
+          disabled={busy}
         >
-          Back
+          {actionLabel ?? (answer === null ? 'Skip' : 'Next')}
         </button>
-        <p className="keys-hint" aria-hidden="true">
-          <kbd>A</kbd>–<kbd>{lastKey}</kbd> to answer
-          {!isLast && (
-            <>
-              , <kbd>Enter</kbd> for next
-            </>
-          )}
-        </p>
-        {isLast ? (
-          <button type="button" onClick={() => void submit()} disabled={pending}>
-            {pending ? 'Submitting…' : 'Submit answers'}
-          </button>
-        ) : (
-          <button type="button" onClick={() => dispatch(moved(current + 1))}>
-            Next
-          </button>
-        )}
       </div>
-    </section>
+    </>
   );
 }

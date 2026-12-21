@@ -9,32 +9,22 @@ import { Pips } from './quiz/Pips';
 import { ServiceStatus } from './ServiceStatus';
 import { useAppSelector } from './store';
 
+/** The landing page for visitors; signed-in players get the play page at `/` instead. */
 function Home() {
-  const user = useAppSelector((s) => s.auth.user);
   return (
     <section className="hero" aria-labelledby="hero-heading">
       <div className="hero-copy">
         <h1 id="hero-heading">Ten questions a round. The server keeps score.</h1>
         <p className="lede">
           Pick a category and difficulty from Open Trivia DB. Your answers are checked on the
-          server, and the right ones stay hidden until you finish.
+          server, the right ones stay hidden until you finish, and every point counts on a live
+          leaderboard.
         </p>
         <div className="row">
-          {user ? (
-            <>
-              <Link to="/quiz" className="button">
-                Start a quiz
-              </Link>
-              <Link to="/history">History</Link>
-            </>
-          ) : (
-            <>
-              <Link to="/register" className="button">
-                Create an account
-              </Link>
-              <Link to="/login">Log in</Link>
-            </>
-          )}
+          <Link to="/register" className="button">
+            Create an account
+          </Link>
+          <Link to="/login">Log in</Link>
         </div>
       </div>
       <SampleCard />
@@ -79,7 +69,9 @@ export function App() {
         <nav aria-label="Main">
           {status === 'signedIn' ? (
             <>
-              <NavLink to="/quiz">Play</NavLink>
+              <NavLink to="/" end>
+                Play
+              </NavLink>
               <NavLink to="/history">History</NavLink>
               <NavLink to="/account">{user?.displayName}</NavLink>
             </>
@@ -95,7 +87,10 @@ export function App() {
       </header>
       <main className="shell">
         <Routes>
-          <Route path="/" element={<Home />} />
+          <Route
+            path="/"
+            element={status === 'signedIn' ? <QuizPage /> : status === 'guest' ? <Home /> : null}
+          />
           <Route
             path="/login"
             element={

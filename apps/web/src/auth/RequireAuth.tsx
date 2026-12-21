@@ -12,10 +12,10 @@ export function RequireAuth({ children }: { children: ReactNode }) {
   return children;
 }
 
-/** For log-in and sign-up: a signed-in visitor goes straight to their account. */
+/** For log-in and sign-up: a signed-in visitor goes straight to the play page. */
 export function GuestOnly({ children }: { children: ReactNode }) {
   const status = useAppSelector((s) => s.auth.status);
   if (status === 'unknown') return <p>Loading…</p>;
-  if (status === 'signedIn') return <Navigate to="/account" replace />;
+  if (status === 'signedIn') return <Navigate to="/" replace />;
   return children;
 }

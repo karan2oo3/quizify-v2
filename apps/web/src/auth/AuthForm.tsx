@@ -7,7 +7,7 @@ import { login, register } from './authSlice';
 export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
-  const from = (useLocation().state as { from?: string } | null)?.from ?? '/account';
+  const from = (useLocation().state as { from?: string } | null)?.from ?? '/';
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const isRegister = mode === 'register';

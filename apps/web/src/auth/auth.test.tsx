@@ -24,8 +24,7 @@ describe('account screens', () => {
     await userEvent.type(screen.getByLabelText('Password'), 'correct horse');
     await userEvent.click(screen.getByRole('button', { name: 'Create account' }));
 
-    expect(await screen.findByRole('heading', { name: 'Your account' })).toBeInTheDocument();
-    expect(screen.getByText('ada@example.com')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Pick a round' })).toBeInTheDocument();
     expect(sent).toEqual({
       email: 'ada@example.com',
       password: 'correct horse',
@@ -83,10 +82,10 @@ describe('account screens', () => {
     expect(await screen.findByText('ada@example.com')).toBeInTheDocument();
   });
 
-  it('sends a signed-in visitor from /login to their account', async () => {
+  it('sends a signed-in visitor from /login to the play page', async () => {
     mockApi({ 'GET /api/me': () => [200, { user: ada }] });
     await renderApp('/login');
 
-    expect(await screen.findByRole('heading', { name: 'Your account' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Pick a round' })).toBeInTheDocument();
   });
 });
