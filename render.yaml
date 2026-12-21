@@ -1,0 +1,26 @@
+# Render Blueprint for the API. Postgres (Neon) and Redis (Upstash) are external; set their URLs in the dashboard.
+services:
+  - type: web
+    name: quizify-api
+    runtime: node
+    plan: free
+    region: frankfurt
+    branch: main
+    buildCommand: npm ci --include=dev && npm run build -w apps/api
+    # Migrations run on start: the free plan has no pre-deploy command.
+    startCommand: npm run db:deploy -w apps/api && npm start -w apps/api
+    healthCheckPath: /health
+    autoDeployTrigger: commit
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: TRUST_PROXY
+        value: '2'
+      - key: JWT_SECRET
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false
+      - key: REDIS_URL
+        sync: false
+      - key: CLIENT_ORIGIN
+        sync: false

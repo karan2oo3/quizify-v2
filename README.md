@@ -52,6 +52,12 @@ npm run dev
 - API: http://localhost:4000/health
 - Client: http://localhost:5173 (sign up at `/register`)
 
+## Deploy
+
+- **API:** Render web service from [`render.yaml`](render.yaml). Migrations run on start. Set `DATABASE_URL` (Neon), `REDIS_URL` (Upstash, `rediss://`) and `CLIENT_ORIGIN` (the Vercel URL) in the dashboard.
+- **Web:** Vercel project with root directory `apps/web`. [`apps/web/vercel.json`](apps/web/vercel.json) proxies `/api` and `/health` to Render, so auth cookies stay first-party. Set `VITE_SOCKET_URL` to the Render URL; Socket.IO connects there directly because the proxy cannot carry WebSockets.
+- The free Render plan sleeps after 15 minutes idle, so the first request after a pause can take up to a minute.
+
 ## Tests
 
 ```powershell
