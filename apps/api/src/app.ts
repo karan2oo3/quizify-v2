@@ -3,14 +3,17 @@ import cookieParser from 'cookie-parser';
 import express, { type ErrorRequestHandler, type Express } from 'express';
 import { authRouter, type AuthDeps } from './auth/routes.js';
 import { checkHealth, type HealthChecks } from './health.js';
+import { quizRouter } from './quiz/routes.js';
+import type { QuestionBank } from './quiz/trivia.js';
 
 export interface AppDeps {
   checks: HealthChecks;
   auth: AuthDeps;
+  trivia: QuestionBank;
   healthTimeoutMs?: number;
 }
 
-export function createApp({ checks, auth, healthTimeoutMs = 2000 }: AppDeps): Express {
+export function createApp({ checks, auth, trivia, healthTimeoutMs = 2000 }: AppDeps): Express {
   const app = express();
   app.disable('x-powered-by');
   app.use(express.json({ limit: '10kb' }));
@@ -32,6 +35,7 @@ export function createApp({ checks, auth, healthTimeoutMs = 2000 }: AppDeps): Ex
     next();
   });
   app.use('/api', authRouter(auth));
+  app.use('/api', quizRouter({ prisma: auth.prisma, jwtSecret: auth.jwtSecret, trivia }));
   app.use('/api', (_req, res) => {
     res.status(404).json({ error: 'Not found.' } satisfies ApiError);
   });

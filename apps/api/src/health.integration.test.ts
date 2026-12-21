@@ -4,7 +4,7 @@ import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApp } from './app.js';
 import { loadDotEnv } from './config.js';
-import { offlineAuth } from './test/auth-deps.js';
+import { fakeTrivia, offlineAuth } from './test/auth-deps.js';
 
 // Runs against the real services from `docker compose up -d` (or CI service containers).
 loadDotEnv();
@@ -25,6 +25,7 @@ describe.skipIf(!DATABASE_URL || !REDIS_URL)('GET /health against real services'
   it('reports Postgres and Redis as up', async () => {
     const app = createApp({
       auth: offlineAuth(),
+      trivia: fakeTrivia(),
       checks: {
         postgres: () => pool.query('SELECT 1'),
         redis: () => redis.ping(),
