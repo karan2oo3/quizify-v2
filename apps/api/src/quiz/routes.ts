@@ -16,6 +16,8 @@ export interface QuizDeps {
   prisma: PrismaClient;
   jwtSecret: Uint8Array;
   trivia: QuestionBank;
+  /** Runs after a quiz is scored and before the response, so the result page sees the new rank. */
+  onFinish?: (userId: string) => Promise<void>;
 }
 
 export const QUESTIONS_PER_QUIZ = 10;
@@ -42,6 +44,7 @@ export function toAttempt(a: AttemptWithQuestions): Attempt {
         position: q.position,
         question: q.questionText,
         choices: q.choices,
+        difficulty: q.difficulty as Difficulty,
       })),
     };
   }
@@ -55,6 +58,7 @@ export function toAttempt(a: AttemptWithQuestions): Attempt {
       position: q.position,
       question: q.questionText,
       choices: q.choices,
+      difficulty: q.difficulty as Difficulty,
       correctAnswer: q.correctAnswer,
       chosenAnswer: q.chosenAnswer,
       isCorrect: q.isCorrect ?? false,
@@ -68,7 +72,7 @@ const TRIVIA_ERRORS: Record<TriviaError['reason'], [number, string]> = {
   unavailable: [502, 'The question service is not responding. Try again soon.'],
 };
 
-export function quizRouter({ prisma, jwtSecret, trivia }: QuizDeps): Router {
+export function quizRouter({ prisma, jwtSecret, trivia, onFinish }: QuizDeps): Router {
   const router = Router();
   const auth = requireAuth(jwtSecret);
   const userId = (res: Response) => res.locals.userId as string;
@@ -204,6 +208,7 @@ export function quizRouter({ prisma, jwtSecret, trivia }: QuizDeps): Router {
       res.status(409).json({ error: 'This quiz has already been submitted.' });
       return;
     }
+    await onFinish?.(userId(res));
     res.json({ attempt: toAttempt(finished) } satisfies AttemptResponse);
   });
 

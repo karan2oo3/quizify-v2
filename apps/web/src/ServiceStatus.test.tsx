@@ -29,12 +29,12 @@ describe('ServiceStatus', () => {
     expect(screen.getByText('Redis: down')).toBeInTheDocument();
   });
 
-  it('shows an alert when the API cannot be reached', async () => {
+  it('says so when the API cannot be reached', async () => {
     vi.spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('Failed to fetch'));
     vi.spyOn(console, 'error').mockImplementation(() => {});
 
     render(<ServiceStatus />);
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('API unreachable');
+    expect(await screen.findByText('API unreachable')).toBeInTheDocument();
   });
 });

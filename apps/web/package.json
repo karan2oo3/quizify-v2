@@ -11,12 +11,16 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@fontsource-variable/bricolage-grotesque": "5.3.2",
+    "@fontsource-variable/geist": "5.3.1",
+    "@fontsource-variable/geist-mono": "5.3.1",
     "@quizify/shared": "*",
     "@reduxjs/toolkit": "2.16.0",
     "react": "18.3.1",
     "react-dom": "18.3.1",
     "react-redux": "9.3.2",
-    "react-router": "7.18.8"
+    "react-router": "7.18.8",
+    "socket.io-client": "4.8.4"
   },
   "devDependencies": {
     "@testing-library/jest-dom": "8.0.0",

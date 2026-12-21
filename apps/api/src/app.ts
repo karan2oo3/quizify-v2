@@ -1,8 +1,10 @@
-import type { ApiError } from '@quizify/shared';
+import type { ApiError, LeaderboardUpdate } from '@quizify/shared';
 import cookieParser from 'cookie-parser';
 import express, { type ErrorRequestHandler, type Express } from 'express';
 import { authRouter, type AuthDeps } from './auth/routes.js';
 import { checkHealth, type HealthChecks } from './health.js';
+import type { Leaderboard } from './leaderboard/board.js';
+import { leaderboardRouter, leaderboardService } from './leaderboard/routes.js';
 import { quizRouter } from './quiz/routes.js';
 import type { QuestionBank } from './quiz/trivia.js';
 
@@ -10,10 +12,19 @@ export interface AppDeps {
   checks: HealthChecks;
   auth: AuthDeps;
   trivia: QuestionBank;
+  leaderboard: Leaderboard;
+  publish?: (update: LeaderboardUpdate) => void;
   healthTimeoutMs?: number;
 }
 
-export function createApp({ checks, auth, trivia, healthTimeoutMs = 2000 }: AppDeps): Express {
+export function createApp({
+  checks,
+  auth,
+  trivia,
+  leaderboard,
+  publish,
+  healthTimeoutMs = 2000,
+}: AppDeps): Express {
   const app = express();
   app.disable('x-powered-by');
   app.use(express.json({ limit: '10kb' }));
@@ -35,7 +46,17 @@ export function createApp({ checks, auth, trivia, healthTimeoutMs = 2000 }: AppD
     next();
   });
   app.use('/api', authRouter(auth));
-  app.use('/api', quizRouter({ prisma: auth.prisma, jwtSecret: auth.jwtSecret, trivia }));
+  const board = leaderboardService({ prisma: auth.prisma, leaderboard, publish });
+  app.use(
+    '/api',
+    quizRouter({
+      prisma: auth.prisma,
+      jwtSecret: auth.jwtSecret,
+      trivia,
+      onFinish: (userId) => board.recordFinish(userId),
+    }),
+  );
+  app.use('/api', leaderboardRouter(board, auth.jwtSecret));
   app.use('/api', (_req, res) => {
     res.status(404).json({ error: 'Not found.' } satisfies ApiError);
   });

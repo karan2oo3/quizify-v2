@@ -2,6 +2,7 @@ import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 import { createApp } from './app.js';
 import { fakeTrivia, offlineAuth } from './test/auth-deps.js';
+import { memoryLeaderboard } from './leaderboard/board.js';
 
 const up = () => Promise.resolve();
 const down = () => Promise.reject(new Error('connection refused'));
@@ -12,6 +13,7 @@ describe('GET /health', () => {
     const app = createApp({
       auth: offlineAuth(),
       trivia: fakeTrivia(),
+      leaderboard: memoryLeaderboard(),
       checks: { postgres: up, redis: up },
     });
 
@@ -25,6 +27,7 @@ describe('GET /health', () => {
     const app = createApp({
       auth: offlineAuth(),
       trivia: fakeTrivia(),
+      leaderboard: memoryLeaderboard(),
       checks: { postgres: up, redis: down },
     });
 
@@ -38,6 +41,7 @@ describe('GET /health', () => {
     const app = createApp({
       auth: offlineAuth(),
       trivia: fakeTrivia(),
+      leaderboard: memoryLeaderboard(),
       checks: { postgres: hang, redis: up },
       healthTimeoutMs: 50,
     });
@@ -52,6 +56,7 @@ describe('GET /health', () => {
     const app = createApp({
       auth: offlineAuth(),
       trivia: fakeTrivia(),
+      leaderboard: memoryLeaderboard(),
       checks: { postgres: up, redis: up },
     });
 

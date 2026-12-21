@@ -90,8 +90,20 @@ sequenceDiagram
 
 The API keeps up to 50 questions per category and difficulty in memory for 24 hours and samples 10 per attempt. The trivia API allows one request per 5 seconds per IP; when it says it is busy the API returns `503` with `Retry-After: 5`, and `422` when a category has too few questions at that difficulty. Starting attempts is rate-limited to 30 per 10 minutes per IP.
 
-The client keeps the in-progress attempt and chosen answers in Redux, so `/quiz` survives navigation inside the app; after a reload, the attempt page (linked from History) offers to resume it.
+Each question has a 30 s clock; the first pick swaps it for a 15 s lock-in (changing the answer does not reset it). When a clock runs out the client moves to the next question, or submits after the last one. The clocks are client-side only.
+
+The client keeps the in-progress attempt and chosen answers in Redux, so the play page survives navigation inside the app; after a reload, the attempt page (linked from History) offers to resume it.
+
+### Leaderboard
+
+| Endpoint               | Does                                                                                                                  |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `GET /api/leaderboard` | Top 10 by total points with display names, plus `me` (`rank`, `points`) for a signed-in caller. `503` if Redis fails. |
+
+When an attempt finishes, the API sums that player's points from PostgreSQL and writes the total to the `leaderboard:global` sorted set, then emits `leaderboard:update` with the new top 10 over Socket.IO. Clients refetch on the event so their own rank stays right. If the set is empty (new Redis, flushed cache) the next read rebuilds it from PostgreSQL with one `GROUP BY`. A Redis failure while recording is logged and does not fail the finish request.
+
+The play page (`/` when signed in) shows the setup form next to the leaderboard. Signed-out visitors get the landing page at `/`.
 
 ## Planned
 
-- Live leaderboard: a Redis sorted set updated when an attempt finishes, pushed to clients over Socket.IO.
+- Profile page.

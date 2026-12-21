@@ -7,7 +7,7 @@ import { login, register } from './authSlice';
 export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
-  const from = (useLocation().state as { from?: string } | null)?.from ?? '/account';
+  const from = (useLocation().state as { from?: string } | null)?.from ?? '/';
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const isRegister = mode === 'register';
@@ -34,7 +34,7 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
   }
 
   return (
-    <section className="card" aria-labelledby="form-heading">
+    <section className="card narrow" aria-labelledby="form-heading">
       <h1 id="form-heading">{isRegister ? 'Create an account' : 'Log in'}</h1>
       <form onSubmit={(e) => void onSubmit(e)}>
         {isRegister && (

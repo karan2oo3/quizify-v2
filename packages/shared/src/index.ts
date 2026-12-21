@@ -55,6 +55,7 @@ export interface QuizQuestion {
   position: number;
   question: string;
   choices: string[];
+  difficulty: Difficulty;
 }
 
 export interface ReviewedQuestion extends QuizQuestion {
@@ -108,4 +109,23 @@ export interface AttemptPage {
   attempts: AttemptSummary[];
   page: number;
   totalPages: number;
+}
+
+/** One row of the leaderboard: total points from every finished quiz. */
+export interface LeaderboardEntry {
+  rank: number;
+  userId: string;
+  displayName: string;
+  points: number;
+}
+
+/** `GET /api/leaderboard`: the top players, plus the caller's place when signed in. */
+export interface LeaderboardResponse {
+  entries: LeaderboardEntry[];
+  me: { rank: number; points: number } | null;
+}
+
+/** Socket.IO `leaderboard:update`: the new top of the board after a quiz is scored. */
+export interface LeaderboardUpdate {
+  entries: LeaderboardEntry[];
 }

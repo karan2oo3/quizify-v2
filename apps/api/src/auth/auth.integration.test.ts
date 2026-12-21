@@ -5,6 +5,7 @@ import { createApp } from '../app.js';
 import { loadDotEnv } from '../config.js';
 import { createPrisma } from '../db.js';
 import { fakeTrivia, testSecret } from '../test/auth-deps.js';
+import { memoryLeaderboard } from '../leaderboard/board.js';
 
 // Runs against the real PostgreSQL from `docker compose up -d` (or CI), migrated with `npm run db:deploy`.
 loadDotEnv();
@@ -15,6 +16,7 @@ describe.skipIf(!DATABASE_URL)('auth against PostgreSQL', () => {
   const app = createApp({
     auth: { prisma, jwtSecret: testSecret, secureCookies: false },
     trivia: fakeTrivia(),
+    leaderboard: memoryLeaderboard(),
     checks: { postgres: () => Promise.resolve(), redis: () => Promise.resolve() },
   });
   // Unique per test, so runs never collide and existing dev data is never wiped.

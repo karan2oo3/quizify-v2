@@ -1,4 +1,4 @@
-import type { InProgressAttempt } from '@quizify/shared';
+import type { InProgressAttempt, LeaderboardResponse, LeaderboardUpdate } from '@quizify/shared';
 import { randomUUID } from 'node:crypto';
 import request from 'supertest';
 import { afterAll, describe, expect, it } from 'vitest';
@@ -6,17 +6,23 @@ import { createApp } from '../app.js';
 import { loadDotEnv } from '../config.js';
 import { createPrisma } from '../db.js';
 import { fakeTrivia, testSecret } from '../test/auth-deps.js';
+import { memoryLeaderboard } from '../leaderboard/board.js';
 
 loadDotEnv();
 const { DATABASE_URL } = process.env;
 
 describe.skipIf(!DATABASE_URL)('quizzes against PostgreSQL', () => {
   const prisma = createPrisma(DATABASE_URL!);
-  const app = createApp({
-    auth: { prisma, jwtSecret: testSecret, secureCookies: false },
-    trivia: fakeTrivia(),
-    checks: { postgres: () => Promise.resolve(), redis: () => Promise.resolve() },
-  });
+  const published: LeaderboardUpdate[] = [];
+  const makeApp = () =>
+    createApp({
+      auth: { prisma, jwtSecret: testSecret, secureCookies: false },
+      trivia: fakeTrivia(),
+      leaderboard: memoryLeaderboard(),
+      publish: (update) => published.push(update),
+      checks: { postgres: () => Promise.resolve(), redis: () => Promise.resolve() },
+    });
+  const app = makeApp();
 
   afterAll(async () => {
     await prisma.user.deleteMany({ where: { email: { endsWith: '@quiz.example.com' } } });
@@ -85,6 +91,31 @@ describe.skipIf(!DATABASE_URL)('quizzes against PostgreSQL', () => {
       .set('Cookie', cookie)
       .send({ answers });
     expect(again.status).toBe(409);
+  });
+
+  it('puts the player on the leaderboard, pushes the new top, and rebuilds an empty board', async () => {
+    const cookie = await signUp();
+    for (let round = 0; round < 2; round++) {
+      const attempt = (await start(cookie)).body.attempt as InProgressAttempt;
+      await request(app)
+        .post(`/api/attempts/${attempt.id}/finish`)
+        .set('Cookie', cookie)
+        .send({ answers: attempt.questions.map((_, i) => right(i)) })
+        .expect(200);
+    }
+    // Ten right answers cycling easy, medium, hard: 1+2+3+1+2+3+1+2+3+1 = 19 points a round.
+    const mine = await request(app).get('/api/leaderboard').set('Cookie', cookie).expect(200);
+    const board = mine.body as LeaderboardResponse;
+    expect(board.me?.points).toBe(38);
+    expect(board.me!.rank).toBeGreaterThanOrEqual(1);
+    expect(published.at(-1)?.entries).toEqual(board.entries);
+
+    const anonymous = await request(app).get('/api/leaderboard').expect(200);
+    expect((anonymous.body as LeaderboardResponse).me).toBeNull();
+
+    // A fresh, empty board (a flushed Redis) is refilled from Postgres on first read.
+    const rebuilt = await request(makeApp()).get('/api/leaderboard').set('Cookie', cookie);
+    expect((rebuilt.body as LeaderboardResponse).me).toEqual(board.me);
   });
 
   it('rejects answers that are not among the choices or the wrong count', async () => {

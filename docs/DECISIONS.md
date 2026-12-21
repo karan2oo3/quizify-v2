@@ -59,3 +59,11 @@ An attempt stores its own questions, shuffled choices and correct answers instea
 ## 14. In-memory question pool per category and difficulty
 
 The Open Trivia DB allows one request per 5 seconds per IP, too slow to call on every quiz start. The API fetches up to 50 questions per category and difficulty once and serves random samples of 10 from it for 24 hours. The cache lives in process memory because there is one API instance; it should move to Redis when there is more than one.
+
+## 15. Leaderboard stores totals recomputed from PostgreSQL
+
+On each finished attempt the API writes the player's full total (`SUM(score)` from PostgreSQL) with `ZADD`, not `ZINCRBY`. A retried or duplicated write cannot double-count, and an empty set can be rebuilt from the database at any time, so Redis is a cache, not a source of truth. The cost is one aggregate query per finish, which is cheap with the index on `user_id`.
+
+## 16. Question timers in the client only
+
+The 30 s answer clock and 15 s lock-in run in the browser. The server already refuses to reveal answers before finishing, so a player who bypasses the timer only gains thinking time. Enforcing it server-side would need per-question timestamps and a grace period for latency; worth doing if the leaderboard ever carries stakes.
