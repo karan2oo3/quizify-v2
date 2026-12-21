@@ -47,3 +47,7 @@ The access token is a stateless 15-minute JWT, so protected routes need no datab
 ## 11. Cookies, not `Authorization` headers
 
 Tokens live in httpOnly cookies so page scripts, including injected ones, cannot read them. CSRF is handled by `SameSite=Lax` plus requiring `application/json` on every non-GET request, which a cross-site form cannot send. This assumes the client and API share a site: Vite proxies `/api` in development, and the deployed client will need the same (a host rewrite) rather than calling a different domain.
+
+## 12. React Router 7, not 8
+
+React Router 8 requires React 19. The client stays on React 18 for now, so it uses React Router 7.18 in declarative mode (`<BrowserRouter>` and `<Routes>`), which needs no framework build plugin.

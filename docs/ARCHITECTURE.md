@@ -57,6 +57,8 @@ sequenceDiagram
   end
 ```
 
+In the client, `apps/web/src/api.ts` sends every request. When one gets `401`, it calls `/api/auth/refresh` once (shared by requests that fail together) and retries, so a visitor is only logged out when the refresh token is gone. Redux Toolkit holds the signed-in user; `RequireAuth` sends signed-out visitors to `/login` and back afterwards.
+
 Register and login are rate-limited per IP (20 requests per 10 minutes). Every non-GET request to `/api` must be `application/json`.
 
 ## Planned

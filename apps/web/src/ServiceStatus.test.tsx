@@ -1,7 +1,7 @@
 import type { HealthResponse } from '@quizify/shared';
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { App } from './App';
+import { ServiceStatus } from './ServiceStatus';
 
 function mockFetch(body: HealthResponse, status = 200) {
   vi.spyOn(globalThis, 'fetch').mockResolvedValue(
@@ -9,11 +9,11 @@ function mockFetch(body: HealthResponse, status = 200) {
   );
 }
 
-describe('App', () => {
+describe('ServiceStatus', () => {
   it('shows each service status from /health', async () => {
     mockFetch({ status: 'ok', services: { postgres: 'up', redis: 'up' } });
 
-    render(<App />);
+    render(<ServiceStatus />);
 
     expect(await screen.findByText('API: ok')).toBeInTheDocument();
     expect(screen.getByText('PostgreSQL: up')).toBeInTheDocument();
@@ -23,7 +23,7 @@ describe('App', () => {
   it('still renders the body of a 503 degraded response', async () => {
     mockFetch({ status: 'degraded', services: { postgres: 'up', redis: 'down' } }, 503);
 
-    render(<App />);
+    render(<ServiceStatus />);
 
     expect(await screen.findByText('API: degraded')).toBeInTheDocument();
     expect(screen.getByText('Redis: down')).toBeInTheDocument();
@@ -33,7 +33,7 @@ describe('App', () => {
     vi.spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('Failed to fetch'));
     vi.spyOn(console, 'error').mockImplementation(() => {});
 
-    render(<App />);
+    render(<ServiceStatus />);
 
     expect(await screen.findByRole('alert')).toHaveTextContent('API unreachable');
   });

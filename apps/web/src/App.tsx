@@ -1,40 +1,90 @@
-import type { HealthResponse } from '@quizify/shared';
-import { useEffect, useState } from 'react';
+import { Link, NavLink, Route, Routes } from 'react-router';
+import { AccountPage } from './auth/AccountPage';
+import { AuthForm } from './auth/AuthForm';
+import { GuestOnly, RequireAuth } from './auth/RequireAuth';
+import { ServiceStatus } from './ServiceStatus';
+import { useAppSelector } from './store';
 
-type State = { kind: 'loading' } | { kind: 'ready'; health: HealthResponse } | { kind: 'error' };
+function Home() {
+  const user = useAppSelector((s) => s.auth.user);
+  return (
+    <>
+      <section className="card">
+        <h1>{user ? `Welcome back, ${user.displayName}` : 'Quizify'}</h1>
+        <p>
+          Quizzes scored by the server, with a live leaderboard. Quizzes are coming next; accounts
+          work now.
+        </p>
+        {!user && (
+          <p>
+            <Link to="/register">Create an account</Link> or <Link to="/login">log in</Link>.
+          </p>
+        )}
+      </section>
+      <ServiceStatus />
+    </>
+  );
+}
 
 export function App() {
-  const [state, setState] = useState<State>({ kind: 'loading' });
-
-  useEffect(() => {
-    const controller = new AbortController();
-    fetch('/health', { signal: controller.signal })
-      .then(async (res) => {
-        // /health answers 503 with a JSON body when a service is down, so read it either way.
-        const health = (await res.json()) as HealthResponse;
-        setState({ kind: 'ready', health });
-      })
-      .catch((error: unknown) => {
-        if (!controller.signal.aborted) {
-          console.error(error);
-          setState({ kind: 'error' });
-        }
-      });
-    return () => controller.abort();
-  }, []);
-
+  const { status, user } = useAppSelector((s) => s.auth);
   return (
-    <main>
-      <h1>Quizify v2</h1>
-      {state.kind === 'loading' && <p>Checking API…</p>}
-      {state.kind === 'error' && <p role="alert">API unreachable</p>}
-      {state.kind === 'ready' && (
-        <ul aria-label="Service status">
-          <li>API: {state.health.status}</li>
-          <li>PostgreSQL: {state.health.services.postgres}</li>
-          <li>Redis: {state.health.services.redis}</li>
-        </ul>
-      )}
-    </main>
+    <>
+      <header className="site-header">
+        <Link to="/" className="brand">
+          Quizify
+        </Link>
+        <nav aria-label="Main">
+          {status === 'signedIn' ? (
+            <NavLink to="/account">{user?.displayName}</NavLink>
+          ) : (
+            status === 'guest' && (
+              <>
+                <NavLink to="/login">Log in</NavLink>
+                <NavLink to="/register">Sign up</NavLink>
+              </>
+            )
+          )}
+        </nav>
+      </header>
+      <main>
+        <Routes>
+          <Route path="/" element={<Home />} />
+          <Route
+            path="/login"
+            element={
+              <GuestOnly>
+                <AuthForm mode="login" />
+              </GuestOnly>
+            }
+          />
+          <Route
+            path="/register"
+            element={
+              <GuestOnly>
+                <AuthForm mode="register" />
+              </GuestOnly>
+            }
+          />
+          <Route
+            path="/account"
+            element={
+              <RequireAuth>
+                <AccountPage />
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="*"
+            element={
+              <section className="card">
+                <h1>Page not found</h1>
+                <Link to="/">Go home</Link>
+              </section>
+            }
+          />
+        </Routes>
+      </main>
+    </>
   );
 }
