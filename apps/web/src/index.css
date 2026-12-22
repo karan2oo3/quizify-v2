@@ -1,6 +1,7 @@
-/* Quiz night: a warm graphite table, printed question cards, one marigold accent. */
+/* Quiz night: a warm graphite table, printed question cards, one marigold accent.
+   :root is the dark theme; each [data-theme] below overrides only what differs. */
 :root {
-  color-scheme: dark light;
+  color-scheme: dark;
   --deep: #12110f;
   --bg: #161513;
   --surface: #1c1a18;
@@ -9,7 +10,7 @@
   --line-strong: rgb(239 233 222 / 14%);
   --text: #efe9de;
   --text-2: #aaa398;
-  --muted: #8a847a;
+  --muted: #969086;
   --accent: #f2b33d;
   --accent-text: #f2b33d;
   --on-accent: #1f1608;
@@ -38,25 +39,74 @@
   -webkit-font-smoothing: antialiased;
 }
 
-@media (prefers-color-scheme: light) {
-  :root {
-    --deep: #efe9df;
-    --bg: #f7f4ee;
-    --surface: #fdfbf7;
-    --raised: #efe9df;
-    --line: rgb(31 27 22 / 8%);
-    --line-strong: rgb(31 27 22 / 16%);
-    --text: #1f1b16;
-    --text-2: #5e554a;
-    --muted: #6f665a;
-    --accent-text: #8a5a00;
-    --positive: #15803d;
-    --negative: #dc2626;
-    --error: #b42318;
-    --paper: #fffdf8;
-    --paper-raised: #f3ecdf;
-    --card-shadow: 0 16px 40px rgb(31 27 22 / 10%), 0 1px 2px rgb(31 27 22 / 8%);
-  }
+:root[data-theme='light'] {
+  color-scheme: light;
+  --deep: #efe9df;
+  --bg: #f7f4ee;
+  --surface: #fdfbf7;
+  --raised: #efe9df;
+  --line: rgb(31 27 22 / 8%);
+  --line-strong: rgb(31 27 22 / 16%);
+  --text: #1f1b16;
+  --text-2: #5e554a;
+  --muted: #6f665a;
+  --accent-text: #8a5a00;
+  --positive: #15803d;
+  --negative: #dc2626;
+  --error: #b42318;
+  --paper: #fffdf8;
+  --paper-raised: #f3ecdf;
+  --card-shadow: 0 16px 40px rgb(31 27 22 / 10%), 0 1px 2px rgb(31 27 22 / 8%);
+}
+
+/* Midnight: a navy table under a cool lamp, sky-blue accent, cooler card stock. */
+:root[data-theme='midnight'] {
+  --deep: #0a0f1d;
+  --bg: #0d1324;
+  --surface: #131a2e;
+  --raised: #1b2440;
+  --line: rgb(226 232 255 / 8%);
+  --line-strong: rgb(226 232 255 / 15%);
+  --text: #e6eaf5;
+  --text-2: #a7b0c8;
+  --muted: #8690aa;
+  --accent: #7cc4ff;
+  --accent-text: #7cc4ff;
+  --on-accent: #06121f;
+  --positive: #4cc38a;
+  --negative: #f06a6f;
+  --error: #ff8a80;
+  --paper: #eef1f7;
+  --paper-raised: #dfe4ee;
+  --ink: #121826;
+  --ink-2: #4a5468;
+  --ink-line: rgb(18 24 38 / 14%);
+  --card-shadow: 0 24px 48px rgb(0 0 0 / 45%), 0 2px 4px rgb(0 0 0 / 35%);
+}
+
+/* High contrast: pure black and white, strong hairlines, bright yellow accent. */
+:root[data-theme='contrast'] {
+  --deep: #000;
+  --bg: #000;
+  --surface: #0a0a0a;
+  --raised: #1a1a1a;
+  --line: rgb(255 255 255 / 35%);
+  --line-strong: rgb(255 255 255 / 60%);
+  --text: #fff;
+  --text-2: #e8e8e8;
+  --muted: #c8c8c8;
+  --accent: #ffd400;
+  --accent-text: #ffd400;
+  --on-accent: #000;
+  --positive: #5ce08f;
+  --negative: #ff6b6b;
+  --error: #ff9e9e;
+  --paper: #fff;
+  --paper-raised: #f0f0f0;
+  --ink: #000;
+  --ink-2: #333;
+  --ink-line: rgb(0 0 0 / 45%);
+  --card-shadow: 0 0 0 2px #fff;
 }
 
 * {
@@ -181,6 +231,23 @@ main {
 
 .site-footer a {
   color: var(--text-2);
+}
+
+.theme-picker {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.theme-picker select {
+  height: 32px;
+  padding-left: 8px;
+  padding-right: 32px;
+  font-size: 13px;
+  background-position: right 8px center;
 }
 
 .status {
