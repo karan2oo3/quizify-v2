@@ -1,8 +1,18 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "installCommand": "cd ../.. && npm ci",
   "rewrites": [
-    { "source": "/api/:path*", "destination": "https://quizify-api-0y11.onrender.com/api/:path*" },
-    { "source": "/health", "destination": "https://quizify-api-0y11.onrender.com/health" },
-    { "source": "/(.*)", "destination": "/index.html" }
+    {
+      "source": "/api/:path*",
+      "destination": "https://quizify-api-0y11.onrender.com/api/:path*"
+    },
+    {
+      "source": "/health",
+      "destination": "https://quizify-api-0y11.onrender.com/health"
+    },
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
+    }
   ]
 }
