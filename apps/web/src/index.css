@@ -1029,6 +1029,12 @@ kbd {
   animation-delay: calc(300ms + var(--i, 0) * 70ms);
 }
 
+.answer-strip .icon path {
+  stroke-dasharray: 1;
+  animation: draw 320ms var(--ease) both;
+  animation-delay: calc(620ms + var(--i, 0) * 70ms);
+}
+
 .answer-strip li .mono {
   color: var(--text-2);
 }
@@ -1285,6 +1291,19 @@ nav.row {
   from {
     transform: scaleX(0);
   }
+}
+
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+/* The theme wipe animates the new snapshot itself, so turn off the default crossfade. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
 }
 
 @media (prefers-reduced-motion: reduce) {

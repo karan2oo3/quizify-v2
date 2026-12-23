@@ -1,7 +1,8 @@
 import type { LeaderboardResponse } from '@quizify/shared';
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { api, errorMessage } from '../api';
 import { onLeaderboardUpdate } from '../live';
+import { EASE, reducedMotion, useTween } from '../motion';
 import { useAppSelector } from '../store';
 
 /** Top players by total points, refreshed whenever the API pushes a change. */
@@ -29,6 +30,24 @@ export function Leaderboard() {
     };
   }, []);
 
+  // FLIP: a row whose rank changed slides from where it was instead of jumping.
+  const list = useRef<HTMLOListElement>(null);
+  const tops = useRef(new Map<string, number>());
+  useLayoutEffect(() => {
+    const next = new Map<string, number>();
+    for (const row of list.current?.querySelectorAll<HTMLElement>('li[data-id]') ?? []) {
+      const id = row.dataset.id ?? '';
+      const before = tops.current.get(id);
+      next.set(id, row.offsetTop);
+      if (before === undefined || before === row.offsetTop || reducedMotion()) continue;
+      row.animate?.(
+        { translate: [`0 ${before - row.offsetTop}px`, '0 0'] },
+        { duration: 300, easing: EASE },
+      );
+    }
+    tops.current = next;
+  }, [data]);
+
   const me = data?.me;
   const outside = me && data && !data.entries.some((e) => e.userId === userId);
 
@@ -47,22 +66,26 @@ export function Leaderboard() {
         <p className="muted">No scores yet. Finish a quiz to be first on the board.</p>
       )}
       {data && data.entries.length > 0 && (
-        <ol className="board-list">
+        <ol className="board-list" ref={list}>
           {data.entries.map((e) => (
-            <li key={e.userId} className={e.userId === userId ? 'me' : undefined}>
+            <li
+              key={e.userId}
+              data-id={e.userId}
+              className={e.userId === userId ? 'me' : undefined}
+            >
               <span className="rank mono">{e.rank}</span>
               <span className="name">
                 {e.displayName}
                 {e.userId === userId && <span className="you"> · you</span>}
               </span>
-              <span className="pts mono">{e.points}</span>
+              <Points value={e.points} />
             </li>
           ))}
           {outside && (
-            <li className="me">
+            <li className="me" data-id={userId}>
               <span className="rank mono">{me.rank}</span>
               <span className="name">You</span>
-              <span className="pts mono">{me.points}</span>
+              <Points value={me.points} />
             </li>
           )}
         </ol>
@@ -70,4 +93,9 @@ export function Leaderboard() {
       <p className="board-foot muted">Total points from every finished quiz</p>
     </section>
   );
+}
+
+/** Rolls from the old total to the new one when a push changes it. */
+function Points({ value }: { value: number }) {
+  return <span className="pts mono">{useTween(value, value, 600)}</span>;
 }
