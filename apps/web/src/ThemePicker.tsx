@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { EASE, reducedMotion } from './motion';
 
 export const THEMES = {
   system: 'Match system',
@@ -28,6 +29,23 @@ export function applyTheme(theme: Theme): void {
     theme === 'system' ? (prefersLight() ? 'light' : 'dark') : theme;
 }
 
+/** Runs `change` inside a view transition that spreads the new theme out from `origin`. */
+function wipe(origin: Element, change: () => void): void {
+  if (typeof document.startViewTransition !== 'function' || reducedMotion()) return change();
+  const box = origin.getBoundingClientRect();
+  const x = box.left + box.width / 2;
+  const y = box.top + box.height / 2;
+  const r = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+  void document
+    .startViewTransition(change)
+    .ready.then(() =>
+      document.documentElement.animate(
+        { clipPath: [`circle(0 at ${x}px ${y}px)`, `circle(${r}px at ${x}px ${y}px)`] },
+        { duration: 500, easing: EASE, pseudoElement: '::view-transition-new(root)' },
+      ),
+    );
+}
+
 export function ThemePicker() {
   const [theme, setTheme] = useState(storedTheme);
 
@@ -48,7 +66,11 @@ export function ThemePicker() {
         onChange={(e) => {
           const next = e.target.value as Theme;
           localStorage.setItem(THEME_KEY, next);
-          setTheme(next);
+          // Theme changes inside the transition so the old screen is captured first.
+          wipe(e.currentTarget, () => {
+            applyTheme(next);
+            setTheme(next);
+          });
         }}
       >
         {Object.entries(THEMES).map(([value, label]) => (

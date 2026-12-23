@@ -9,6 +9,7 @@ import { useEffect, useState, type CSSProperties } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { api, errorMessage } from '../api';
 import { Icon } from '../icons';
+import { useTween } from '../motion';
 import { useAppDispatch } from '../store';
 import { started } from './quizSlice';
 
@@ -67,26 +68,6 @@ export function AttemptPage() {
   return <Result attempt={attempt} />;
 }
 
-/** Counts from 0 up to `to` once, unless the visitor prefers less motion. */
-function useCountUp(to: number, ms = 900): number {
-  const still =
-    typeof window.matchMedia !== 'function' ||
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const [value, setValue] = useState(still ? to : 0);
-  useEffect(() => {
-    if (still) return;
-    const start = performance.now();
-    let frame = requestAnimationFrame(function step() {
-      // Not the rAF timestamp: it can predate `start` and runs on another clock in some engines.
-      const p = Math.min(1, (performance.now() - start) / ms);
-      setValue(Math.round(to * (1 - (1 - p) ** 3)));
-      if (p < 1) frame = requestAnimationFrame(step);
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [to, ms, still]);
-  return value;
-}
-
 function Result({ attempt }: { attempt: FinishedAttempt }) {
   const total = attempt.questions.length;
   const possible = attempt.questions.reduce((sum, q) => sum + POINTS[q.difficulty], 0);
@@ -102,8 +83,8 @@ function Result({ attempt }: { attempt: FinishedAttempt }) {
     return { d, total: qs.length, right: qs.filter((q) => q.isCorrect).length };
   }).filter((row) => row.total > 0);
 
-  const correct = useCountUp(attempt.correctCount);
-  const points = useCountUp(attempt.score);
+  const correct = useTween(attempt.correctCount, 0);
+  const points = useTween(attempt.score, 0);
   const [rank, setRank] = useState<number | null | undefined>(undefined);
   useEffect(() => {
     let live = true;
