@@ -10,9 +10,11 @@ const css = readFileSync(new URL('./index.css', import.meta.url), 'utf8');
 function block(selector: string): Record<string, string> {
   const body = css.split(`${selector} {`)[1]?.split('}')[0];
   if (!body) throw new Error(`no CSS block for ${selector}`);
-  return Object.fromEntries(
-    [...body.matchAll(/--([\w-]+):\s*(#[0-9a-f]{3,6});/gi)].map((m) => [m[1], m[2]] as const),
-  );
+  const vars: Record<string, string> = {};
+  for (const [, name, hex] of body.matchAll(/--([\w-]+):\s*(#[0-9a-f]{3,6});/gi)) {
+    if (name && hex) vars[name] = hex;
+  }
+  return vars;
 }
 
 function luminance(hex: string): number {
