@@ -7,6 +7,7 @@ import { HistoryPage } from './quiz/HistoryPage';
 import { QuizPage } from './quiz/QuizPage';
 import { Pips } from './quiz/Pips';
 import { ServiceStatus } from './ServiceStatus';
+import { ThemePicker } from './ThemePicker';
 import { useAppSelector } from './store';
 
 /** The landing page for visitors; signed-in players get the play page at `/` instead. */
@@ -154,6 +155,7 @@ export function App() {
         <span>
           Questions from <a href="https://opentdb.com">Open Trivia DB</a>, CC BY-SA 4.0
         </span>
+        <ThemePicker />
         <ServiceStatus />
       </footer>
     </>

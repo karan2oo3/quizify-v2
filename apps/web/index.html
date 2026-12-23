@@ -4,6 +4,22 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Quizify</title>
+    <script>
+      // Pick the theme before first paint so the page never flashes the wrong one (see ThemePicker.tsx).
+      (function () {
+        var themes = ['dark', 'light', 'midnight', 'contrast'];
+        var saved = null;
+        try {
+          saved = localStorage.getItem('quizify-theme');
+        } catch (e) {}
+        document.documentElement.dataset.theme =
+          themes.indexOf(saved) >= 0
+            ? saved
+            : matchMedia('(prefers-color-scheme: light)').matches
+              ? 'light'
+              : 'dark';
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>
