@@ -2,7 +2,11 @@
 
 A quiz app where the server, not the browser, scores every answer and ranks players on a live leaderboard. TypeScript rebuild of [Quizify v1](https://github.com/karan2oo3/quizify).
 
-**Status:** in development. Accounts, quizzes and the leaderboard work end to end: sign up, play a timed 10-question quiz, see your score, check your answers, and climb a live leaderboard. No live deployment yet.
+**Live:** https://quizify-v2.vercel.app (the API is on a free plan and sleeps when idle, so the first request can take up to a minute)
+
+**Status:** in development. Accounts, quizzes and the leaderboard work end to end: sign up, play a timed 10-question quiz, see your score, check your answers, and climb a live leaderboard.
+
+![Results page: a 5 out of 10 score, a strip of right, wrong and skipped answers, an accuracy ring, and points, rank, streak and difficulty stats](docs/screenshot-results.png)
 
 ## Features
 
@@ -17,7 +21,8 @@ Built:
 - Results page with score, accuracy, points, leaderboard rank, best streak and a per-difficulty breakdown; the full question review folds away under "Check your answers"
 - Paginated attempt history
 - Keyboard play: A–D or 1–4 picks an answer, Enter moves to the next question
-- Light and dark theme, following the system setting
+- Five themes: Dark, Light, Midnight, High contrast, or match the system setting. Every palette is unit-tested against WCAG AA contrast
+- Motion that explains changes: leaderboard rows slide to their new rank and points roll on a live update, result ticks draw in, and a new theme spreads out from the picker. All of it is off when the system asks for reduced motion (see [docs/MOTION.md](docs/MOTION.md))
 
 Planned (see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)):
 
@@ -67,7 +72,12 @@ npm test
 npm run build
 ```
 
-`npm test` runs unit tests in every workspace. The API's integration tests run against the real PostgreSQL and Redis from Docker Compose: `/health`, and the full account flow (register, log in, refresh-token rotation and reuse, log out). They are skipped when `DATABASE_URL` is not set. CI runs all of the above on every push and pull request.
+`npm test` runs the tests in every workspace.
+
+- **API:** unit tests for config, passwords, tokens, scoring and the trivia client, plus integration tests against the real PostgreSQL and Redis from Docker Compose. Those cover `/health`, the full account flow (register, log in, refresh-token rotation and reuse, log out), quizzes (correct answers never sent early, server-side scoring, one submission only, private attempts, paginated history) and the leaderboard (ranking, Socket.IO push, rebuild). Integration tests are skipped when `DATABASE_URL` is not set.
+- **Web:** component tests for auth, the quiz flow and results, plus the theme palettes' contrast and the motion helpers.
+
+CI runs all of the above on every push and pull request.
 
 ## Measurements
 
@@ -78,6 +88,8 @@ None yet. Latency and load numbers will be added here only once measured on the 
 - Login rate limiting is kept in memory, so it is per API instance.
 - The question pool cache is in memory, so each API instance fetches its own from the Open Trivia Database.
 - Question timers run in the browser. The server does not check how long an answer took.
+- The API runs on Render's free plan, which sleeps after 15 minutes idle; the first request after that waits for it to wake.
+- There are no end-to-end browser tests yet; flows have been checked by hand in Chromium only.
 
 ## License
 
