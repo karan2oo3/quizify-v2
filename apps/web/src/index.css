@@ -463,6 +463,22 @@ dd {
 
 /* Narrow pages: log in, sign up, account, not found */
 
+.delete-account {
+  display: grid;
+  gap: 16px;
+  padding-top: 24px;
+  border-top: 1px solid var(--line);
+}
+
+.delete-account h2 {
+  margin: 0;
+  font-size: 16px;
+}
+
+.delete-account .hint {
+  margin: -8px 0 0;
+}
+
 .card.narrow {
   width: 100%;
   max-width: 440px;

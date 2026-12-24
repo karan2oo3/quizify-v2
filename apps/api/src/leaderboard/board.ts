@@ -12,6 +12,7 @@ export interface Standing {
 export interface Leaderboard {
   isEmpty(): Promise<boolean>;
   set(userId: string, points: number): Promise<void>;
+  remove(userId: string): Promise<void>;
   replaceAll(totals: Standing[]): Promise<void>;
   top(n: number): Promise<Standing[]>;
   /** 1-based rank and points, or null for a player who is not on the board. */
@@ -30,6 +31,9 @@ export function redisLeaderboard(redis: Redis, key = 'leaderboard:global'): Lead
     },
     async set(userId, points) {
       await redis.zAdd(key, { score: points, value: userId });
+    },
+    async remove(userId) {
+      await redis.zRem(key, userId);
     },
     async replaceAll(totals) {
       const multi = redis.multi().del(key);
@@ -66,6 +70,10 @@ export function memoryLeaderboard(): Leaderboard {
     isEmpty: () => Promise.resolve(totals.size === 0),
     set: (userId, points) => {
       totals.set(userId, points);
+      return Promise.resolve();
+    },
+    remove: (userId) => {
+      totals.delete(userId);
       return Promise.resolve();
     },
     replaceAll: (rows) => {

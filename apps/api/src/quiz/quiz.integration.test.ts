@@ -178,4 +178,54 @@ describe.skipIf(!DATABASE_URL)('quizzes against PostgreSQL', () => {
     expect(second.body.attempts).toHaveLength(1);
     expect(first.body.attempts[0].startedAt >= second.body.attempts[0].startedAt).toBe(true);
   });
+
+  it('deletes an account with its quizzes, sessions and leaderboard entry', async () => {
+    const email = `${randomUUID()}@quiz.example.com`;
+    const reg = await request(app)
+      .post('/api/auth/register')
+      .send({ email, password: 'correct horse', displayName: 'Gone soon' });
+    const cookie = (reg.headers['set-cookie'] as unknown as string[])
+      .map((c) => c.split(';')[0]!)
+      .join('; ');
+    const userId = (reg.body as { user: { id: string } }).user.id;
+    const attempt = (await start(cookie)).body.attempt as InProgressAttempt;
+    await request(app)
+      .post(`/api/attempts/${attempt.id}/finish`)
+      .set('Cookie', cookie)
+      .send({ answers: attempt.questions.map((_, i) => right(i)) })
+      .expect(200);
+    const onBoard = (await request(app).get('/api/leaderboard')).body as LeaderboardResponse;
+    expect(onBoard.entries.some((e) => e.userId === userId)).toBe(true);
+
+    const remove = (body: object, as = cookie) =>
+      request(app).delete('/api/me').set('Cookie', as).send(body);
+    expect((await remove({ password: 'wrong horse' })).status).toBe(403);
+    expect((await remove({})).status).toBe(403);
+    expect((await request(app).delete('/api/me').send({ password: 'correct horse' })).status).toBe(
+      401,
+    );
+    expect(await prisma.user.count({ where: { id: userId } })).toBe(1);
+
+    const before = published.length;
+    const res = await remove({ password: 'correct horse' });
+    expect(res.status).toBe(204);
+    expect((res.headers['set-cookie'] as unknown as string[]).join('\n')).toMatch(
+      /qz_access=;.*Expires=Thu, 01 Jan 1970/,
+    );
+
+    expect(await prisma.user.count({ where: { id: userId } })).toBe(0);
+    expect(await prisma.attempt.count({ where: { userId } })).toBe(0);
+    expect(await prisma.session.count({ where: { userId } })).toBe(0);
+    const after = (await request(app).get('/api/leaderboard')).body as LeaderboardResponse;
+    expect(after.entries.some((e) => e.userId === userId)).toBe(false);
+    expect(published.length).toBe(before + 1);
+    expect(published.at(-1)?.entries).toEqual(after.entries);
+
+    // The old cookies no longer work, and the account can no longer log in.
+    expect((await request(app).get('/api/me').set('Cookie', cookie)).status).toBe(401);
+    expect(
+      (await request(app).post('/api/auth/login').send({ email, password: 'correct horse' }))
+        .status,
+    ).toBe(401);
+  });
 });

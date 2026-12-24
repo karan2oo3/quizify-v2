@@ -66,6 +66,16 @@ export function leaderboardService({ prisma, leaderboard, publish }: Leaderboard
         console.error('[leaderboard] update failed', error);
       }
     },
+
+    /** Called after an account is deleted. Never throws: the account is already gone from Postgres. */
+    async recordDelete(userId: string): Promise<void> {
+      try {
+        await leaderboard.remove(userId);
+        publish?.({ entries: await topEntries() });
+      } catch (error) {
+        console.error('[leaderboard] removal failed', error);
+      }
+    },
   };
 }
 

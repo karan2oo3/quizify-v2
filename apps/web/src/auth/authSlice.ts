@@ -51,6 +51,18 @@ export const logout = createAsyncThunk('auth/logout', async () => {
   await api<void>('/api/auth/logout', {});
 });
 
+/** Deletes the signed-in account after checking its password; rejects with a message to show. */
+export const deleteAccount = createAsyncThunk<void, string, { rejectValue: string }>(
+  'auth/delete',
+  async (password, { rejectWithValue }) => {
+    try {
+      await api<void>('/api/me', { password }, 'DELETE');
+    } catch (error) {
+      return rejectWithValue(errorMessage(error));
+    }
+  },
+);
+
 const signedIn = (state: AuthState, user: AuthUser) => {
   state.status = 'signedIn';
   state.user = user;
@@ -75,6 +87,7 @@ export const authSlice = createSlice({
       .addCase(register.fulfilled, (state, { payload }) => signedIn(state, payload))
       // Signed out locally even if the request failed; the cookies expire on their own.
       .addCase(logout.fulfilled, signedOut)
-      .addCase(logout.rejected, signedOut);
+      .addCase(logout.rejected, signedOut)
+      .addCase(deleteAccount.fulfilled, signedOut);
   },
 });

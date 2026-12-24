@@ -33,6 +33,10 @@ describe.skipIf(!REDIS_URL)('redisLeaderboard against Redis', () => {
     expect(await board.rankOf('bob')).toEqual({ rank: 2, points: 25 });
     expect(await board.rankOf('nobody')).toBeNull();
 
+    await board.remove('bob');
+    expect(await board.rankOf('bob')).toBeNull();
+    expect(await board.top(10)).toEqual([{ userId: 'ada', points: 30 }]);
+
     await board.replaceAll([{ userId: 'cy', points: 5 }]);
     expect(await board.top(10)).toEqual([{ userId: 'cy', points: 5 }]);
     await board.replaceAll([]);
