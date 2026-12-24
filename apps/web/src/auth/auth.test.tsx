@@ -67,6 +67,35 @@ describe('account screens', () => {
     expect(fetch).toHaveBeenCalledWith('/api/auth/logout', expect.anything());
   });
 
+  it('deletes the account only with the right password', async () => {
+    const fetch = mockApi({
+      'GET /api/me': () => [200, { user: ada }],
+      'DELETE /api/me': (body) =>
+        (body as { password: string }).password === 'right password'
+          ? [204]
+          : [403, { error: 'Password is incorrect.' }],
+      'GET /health': health,
+    });
+    const store = await renderApp('/account');
+    const password = await screen.findByLabelText('Password');
+    const remove = screen.getByRole('button', { name: 'Delete account' });
+
+    await userEvent.type(password, 'wrong password');
+    await userEvent.click(remove);
+    expect(await screen.findByRole('alert')).toHaveTextContent('Password is incorrect.');
+    expect(store.getState().auth.status).toBe('signedIn');
+
+    await userEvent.clear(password);
+    await userEvent.type(password, 'right password');
+    await userEvent.click(remove);
+    expect(await screen.findByRole('heading', { name: 'Create an account' })).toBeInTheDocument();
+    expect(store.getState().auth.status).toBe('guest');
+    expect(fetch).toHaveBeenCalledWith(
+      '/api/me',
+      expect.objectContaining({ method: 'DELETE', body: '{"password":"right password"}' }),
+    );
+  });
+
   it('refreshes an expired access token and keeps the visitor signed in', async () => {
     let refreshed = false;
     mockApi({

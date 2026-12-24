@@ -28,13 +28,14 @@ flowchart LR
 
 ### Accounts
 
-| Endpoint                  | Does                                                                                 |
-| ------------------------- | ------------------------------------------------------------------------------------ |
-| `POST /api/auth/register` | Creates a user (email lower-cased, Argon2id hash), starts a session. `409` if taken. |
-| `POST /api/auth/login`    | Starts a session. Same `401` for a wrong password and an unknown email.              |
-| `POST /api/auth/refresh`  | Swaps the refresh token for a new one and a new access token.                        |
-| `POST /api/auth/logout`   | Revokes the refresh token and clears both cookies.                                   |
-| `GET /api/me`             | Current user. Any route can require sign-in with the `requireAuth` middleware.       |
+| Endpoint                  | Does                                                                                                                                                               |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `POST /api/auth/register` | Creates a user (email lower-cased, Argon2id hash), starts a session. `409` if taken.                                                                               |
+| `POST /api/auth/login`    | Starts a session. Same `401` for a wrong password and an unknown email.                                                                                            |
+| `POST /api/auth/refresh`  | Swaps the refresh token for a new one and a new access token.                                                                                                      |
+| `POST /api/auth/logout`   | Revokes the refresh token and clears both cookies.                                                                                                                 |
+| `GET /api/me`             | Current user. Any route can require sign-in with the `requireAuth` middleware.                                                                                     |
+| `DELETE /api/me`          | Deletes the account after checking `{ password }`: sessions and attempts cascade, the leaderboard entry is removed and the new top is pushed. Clears both cookies. |
 
 Two httpOnly, `SameSite=Lax` cookies (`Secure` in production):
 

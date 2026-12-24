@@ -18,6 +18,8 @@ export interface AuthDeps {
   /** Send cookies over HTTPS only. Off for local http development. */
   secureCookies: boolean;
   rateLimit?: RateLimit;
+  /** Runs after an account is deleted, e.g. to take it off the leaderboard. */
+  onDelete?: (userId: string) => Promise<void>;
 }
 
 export const ACCESS_COOKIE = 'qz_access';
@@ -54,6 +56,7 @@ export function authRouter({
   jwtSecret,
   secureCookies,
   rateLimit: limit = { max: 20, windowMs: 10 * 60_000 },
+  onDelete,
 }: AuthDeps): Router {
   const router = Router();
   const limited = rateLimit(limit);
@@ -173,6 +176,30 @@ export function authRouter({
       return;
     }
     res.json({ user: toAuthUser(user) } satisfies AuthResponse);
+  });
+
+  // Asks for the password again so a session left open on someone else's screen cannot do this.
+  router.delete('/me', limited, requireAuth(jwtSecret), async (req, res) => {
+    const userId = res.locals.userId as string;
+    const user = await prisma.user.findUnique({ where: { id: userId } });
+    const ok = await verifyPassword(
+      text((req.body ?? {}) as Fields, 'password'),
+      user?.passwordHash ?? dummyHash,
+    );
+    if (!user) {
+      clearCookies(res);
+      res.status(401).json({ error: 'Log in to continue.' });
+      return;
+    }
+    if (!ok) {
+      res.status(403).json({ error: 'Password is incorrect.' });
+      return;
+    }
+    // Sessions, attempts and their questions cascade from the user row.
+    await prisma.user.delete({ where: { id: userId } });
+    clearCookies(res);
+    await onDelete?.(userId);
+    res.status(204).end();
   });
 
   return router;

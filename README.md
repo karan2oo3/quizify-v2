@@ -10,6 +10,7 @@ Built:
 
 - Email and password accounts: Argon2id password hashes, a short-lived JWT and a rotating refresh token, both in httpOnly cookies
 - Sign-up, log-in and account pages; signed-out visitors are sent to log in, and expired access tokens are refreshed without logging you out
+- Account deletion, confirmed with the password: removes the account, its quiz history and its leaderboard place
 - Quizzes by category and difficulty from the Open Trivia Database, cached by the API
 - Server-side scoring: the client only sends chosen answers and sees correct answers only after finishing
 - Timed questions: 30 seconds to answer; once you pick, the answer locks in after 15 seconds unless you move on first

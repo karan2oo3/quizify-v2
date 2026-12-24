@@ -45,8 +45,8 @@ export function createApp({
     }
     next();
   });
-  app.use('/api', authRouter(auth));
   const board = leaderboardService({ prisma: auth.prisma, leaderboard, publish });
+  app.use('/api', authRouter({ ...auth, onDelete: (userId) => board.recordDelete(userId) }));
   app.use(
     '/api',
     quizRouter({
