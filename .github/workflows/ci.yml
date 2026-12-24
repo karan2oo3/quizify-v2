@@ -15,7 +15,7 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
 
     services:
       postgres:
@@ -56,3 +56,17 @@ jobs:
         run: npm test
       - name: Build
         run: npm run build
+      - name: Install Playwright's Chromium
+        run: npx playwright install --with-deps chromium
+      - name: End-to-end tests (Playwright against the dev servers)
+        run: npm run e2e -w apps/web
+        env:
+          # Throwaway value for this CI run only; not a real secret.
+          JWT_SECRET: ci-only-jwt-secret-0123456789abcdef0123
+      - name: Upload Playwright traces
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-traces
+          path: apps/web/test-results
+          retention-days: 7

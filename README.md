@@ -36,7 +36,7 @@ Planned (see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)):
 | Client  | React 18, TypeScript, Vite, React Router 7, Redux Toolkit        |
 | API     | Node.js, TypeScript, Express 5, Socket.IO                        |
 | Data    | PostgreSQL with Prisma 7, Redis                                  |
-| Tests   | Vitest, Supertest                                                |
+| Tests   | Vitest, Supertest, Playwright                                    |
 | Tooling | npm workspaces, ESLint, Prettier, Docker Compose, GitHub Actions |
 
 ## Architecture
@@ -78,7 +78,15 @@ npm run build
 - **API:** unit tests for config, passwords, tokens, scoring and the trivia client, plus integration tests against the real PostgreSQL and Redis from Docker Compose. Those cover `/health`, the full account flow (register, log in, refresh-token rotation and reuse, log out), quizzes (correct answers never sent early, server-side scoring, one submission only, private attempts, paginated history) and the leaderboard (ranking, Socket.IO push, rebuild). Integration tests are skipped when `DATABASE_URL` is not set.
 - **Web:** component tests for auth, the quiz flow and results, plus the theme palettes' contrast and the motion helpers.
 
-CI runs all of the above on every push and pull request.
+- **End to end:** Playwright drives a real browser through sign-up, a full round, the results and answer review, history and account deletion, and checks a leaderboard change reaches a second player live over Socket.IO. Every test makes throwaway accounts and deletes them.
+
+```powershell
+npx playwright install chromium                                  # once
+npm run e2e -w apps/web                                          # starts the local dev stack
+$env:E2E_BASE_URL = 'https://quizify-v2.vercel.app'; npm run e2e -w apps/web   # the deployed build
+```
+
+CI runs all of the above (end-to-end against the local stack) on every push and pull request.
 
 ## Measurements
 
@@ -90,7 +98,7 @@ None yet. Latency and load numbers will be added here only once measured on the 
 - The question pool cache is in memory, so each API instance fetches its own from the Open Trivia Database.
 - Question timers run in the browser. The server does not check how long an answer took.
 - The API runs on Render's free plan, which sleeps after 15 minutes idle; the first request after that waits for it to wake.
-- There are no end-to-end browser tests yet; flows have been checked by hand in Chromium only.
+- End-to-end tests run in Chromium only; Firefox and Safari are untested.
 
 ## License
 

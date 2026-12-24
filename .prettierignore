@@ -4,3 +4,5 @@ coverage
 package-lock.json
 docs/BRIEF.md
 apps/api/src/generated
+test-results
+playwright-report
