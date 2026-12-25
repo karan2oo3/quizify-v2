@@ -6,7 +6,9 @@ A quiz app where the server, not the browser, scores every answer and ranks play
 
 **Status:** in development. Accounts, quizzes and the leaderboard work end to end: sign up, play a timed 10-question quiz, see your score, check your answers, and climb a live leaderboard.
 
-![Results page: a 5 out of 10 score, a strip of right, wrong and skipped answers, an accuracy ring, and points, rank, streak and difficulty stats](docs/screenshot-results.png)
+![A round of Quizify: the play page with the live leaderboard, ten timed questions, an 8 out of 10 results page with right, wrong and skipped answers, a switch to the Midnight theme, and the player now third on the leaderboard](docs/demo.gif)
+
+<sub>Recorded against a local demo database with demo players. The round was played with its answers known, to show every result state.</sub>
 
 ## Features
 
