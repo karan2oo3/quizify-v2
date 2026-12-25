@@ -88,7 +88,7 @@ npm run e2e -w apps/web                                          # starts the lo
 $env:E2E_BASE_URL = 'https://quizify-v2.vercel.app'; npm run e2e -w apps/web   # the deployed build
 ```
 
-CI runs all of the above (end-to-end against the local stack) on every push and pull request.
+CI runs all of the above (end-to-end against the local stack) on every push and pull request. Its end-to-end run sets `QUESTION_BANK=fixed`, so the API serves built-in questions and an Open Trivia DB outage cannot fail it. The API refuses that setting in production.
 
 ## Measurements
 

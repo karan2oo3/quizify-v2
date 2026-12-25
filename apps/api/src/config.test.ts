@@ -14,6 +14,7 @@ describe('loadConfig', () => {
       jwtSecret: new TextEncoder().encode(secret),
       secureCookies: false,
       trustProxy: 0,
+      fixedQuestions: false,
     });
   });
 
@@ -34,6 +35,14 @@ describe('loadConfig', () => {
 
   it('rejects a JWT_SECRET shorter than 32 bytes', () => {
     expect(() => loadConfig({ ...base, JWT_SECRET: 'short' })).toThrow('at least 32 bytes');
+  });
+
+  it('switches to fixed questions only outside production', () => {
+    expect(loadConfig({ ...base, QUESTION_BANK: 'fixed' }).fixedQuestions).toBe(true);
+    expect(() => loadConfig({ ...base, QUESTION_BANK: 'nope' })).toThrow('Invalid QUESTION_BANK');
+    expect(() => loadConfig({ ...base, QUESTION_BANK: 'fixed', NODE_ENV: 'production' })).toThrow(
+      'cannot run in production',
+    );
   });
 
   it('requires secure cookies in production', () => {

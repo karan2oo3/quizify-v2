@@ -8,6 +8,8 @@ export interface Config {
   secureCookies: boolean;
   /** Proxy hops in front of the API, for Express's `trust proxy` (so `req.ip` is the client). */
   trustProxy: number;
+  /** Serve a fixed set of questions instead of calling Open Trivia DB (CI end-to-end runs). */
+  fixedQuestions: boolean;
 }
 
 type Env = Record<string, string | undefined>;
@@ -34,6 +36,12 @@ export function loadConfig(env: Env = process.env): Config {
     throw new Error(`Invalid TRUST_PROXY: ${env.TRUST_PROXY}`);
   }
 
+  const bank = env.QUESTION_BANK ?? 'opentdb';
+  if (bank !== 'opentdb' && bank !== 'fixed') throw new Error(`Invalid QUESTION_BANK: ${bank}`);
+  if (bank === 'fixed' && env.NODE_ENV === 'production') {
+    throw new Error('QUESTION_BANK=fixed is for tests and cannot run in production');
+  }
+
   return {
     port,
     clientOrigin: env.CLIENT_ORIGIN ?? 'http://localhost:5173',
@@ -43,6 +51,7 @@ export function loadConfig(env: Env = process.env): Config {
     // Secure cookies need HTTPS; local development runs on plain http.
     secureCookies: env.NODE_ENV === 'production',
     trustProxy,
+    fixedQuestions: bank === 'fixed',
   };
 }
 
