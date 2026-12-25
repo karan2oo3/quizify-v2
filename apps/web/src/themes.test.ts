@@ -61,3 +61,17 @@ describe.each(palettes)('%s theme', (_theme, palette) => {
     expect(contrast(a, b)).toBeGreaterThanOrEqual(min);
   });
 });
+
+// A data URL can't read a CSS variable, so each theme carries its own arrow colour.
+describe.each(['', "[data-theme='light']", "[data-theme='midnight']", "[data-theme='contrast']"])(
+  ':root%s dropdown arrow',
+  (selector) => {
+    it('is drawn in that theme’s --muted', () => {
+      const body = css.split(`:root${selector} {`)[1]?.split('\n}')[0] ?? '';
+      const muted = /--muted: #([0-9a-f]+);/.exec(body)?.[1];
+      const stroke = /--chevron: url\(.*stroke='%23([0-9a-f]+)'/.exec(body)?.[1];
+      expect(muted).toBeDefined();
+      expect(stroke).toBe(muted);
+    });
+  },
+);
