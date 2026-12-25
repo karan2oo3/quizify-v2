@@ -92,7 +92,19 @@ CI runs all of the above (end-to-end against the local stack) on every push and 
 
 ## Measurements
 
-None yet. Latency and load numbers will be added here only once measured on the deployed build, with the method.
+Measured on the deployed build on 2026-12-25 with [`scripts/measure.mjs`](scripts/measure.mjs) (`node scripts/measure.mjs`), from one home internet connection. Latency includes that connection's round trip, so expect different absolute numbers from elsewhere.
+
+| What                                                                            | Result                                                     |
+| ------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| First request to a sleeping API (Render free plan)                              | 29.0 s                                                     |
+| `GET /health` through Vercel, 50 sequential                                     | p50 191 ms, p95 568 ms                                     |
+| `GET /health` straight to Render, 50 sequential                                 | p50 177 ms, p95 290 ms                                     |
+| `GET /api/leaderboard` through Vercel, 50 sequential                            | p50 195 ms, p95 341 ms                                     |
+| Finishing a quiz, request to response, 10 rounds                                | p50 222 ms, p95 600 ms                                     |
+| Finishing a quiz, request to the Socket.IO leaderboard push arriving, 10 rounds | p50 325 ms, p95 704 ms                                     |
+| 10 concurrent clients reading the leaderboard for 20 s                          | 995 requests, 49.8 req/s, p50 188 ms, p95 262 ms, 0 errors |
+
+The load test shows latency holding steady at 10 concurrent clients. It doesn't find the API's limit: throughput there is capped by the clients waiting on round trips, not by the server.
 
 ## Known limitations
 
