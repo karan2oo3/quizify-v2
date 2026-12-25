@@ -63,6 +63,8 @@ jobs:
         env:
           # Throwaway value for this CI run only; not a real secret.
           JWT_SECRET: ci-only-jwt-secret-0123456789abcdef0123
+          # Built-in questions, so a slow or unreachable Open Trivia DB cannot fail the run.
+          QUESTION_BANK: fixed
       - name: Upload Playwright traces
         if: failure()
         uses: actions/upload-artifact@v7

@@ -126,3 +126,21 @@ export function shuffle<T>(items: readonly T[]): T[] {
   }
   return out;
 }
+
+/** A question bank with two categories and plenty of questions, for tests and CI runs that need no network. */
+export function fixedTriviaBank(): QuestionBank {
+  const questions = Array.from({ length: 12 }, (_, i) => ({
+    question: `Question ${i + 1}?`,
+    correctAnswer: `right ${i + 1}`,
+    incorrectAnswers: [`wrong ${i + 1}a`, `wrong ${i + 1}b`, `wrong ${i + 1}c`],
+    difficulty: (['easy', 'medium', 'hard'] as const)[i % 3]!,
+  }));
+  return {
+    categories: () =>
+      Promise.resolve([
+        { id: 9, name: 'General Knowledge' },
+        { id: 18, name: 'Science: Computers' },
+      ]),
+    questions: (_category, _difficulty, count) => Promise.resolve(questions.slice(0, count)),
+  };
+}

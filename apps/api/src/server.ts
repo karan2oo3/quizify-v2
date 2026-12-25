@@ -5,7 +5,7 @@ import { createApp } from './app.js';
 import { loadConfig, loadDotEnv } from './config.js';
 import { createPrisma } from './db.js';
 import { createRedis, redisLeaderboard } from './leaderboard/board.js';
-import { openTriviaBank } from './quiz/trivia.js';
+import { fixedTriviaBank, openTriviaBank } from './quiz/trivia.js';
 
 loadDotEnv();
 const config = loadConfig();
@@ -25,7 +25,7 @@ const io = new Server({ cors: { origin: config.clientOrigin, credentials: true }
 
 const app = createApp({
   auth: { prisma, jwtSecret: config.jwtSecret, secureCookies: config.secureCookies },
-  trivia: openTriviaBank(),
+  trivia: config.fixedQuestions ? fixedTriviaBank() : openTriviaBank(),
   leaderboard: redisLeaderboard(redis),
   publish: (update) => io.emit('leaderboard:update', update),
   checks: {
