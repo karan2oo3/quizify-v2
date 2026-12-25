@@ -111,7 +111,7 @@ The load test shows latency holding steady at 10 concurrent clients. It doesn't 
 - Login rate limiting is kept in memory, so it is per API instance.
 - The question pool cache is in memory, so each API instance fetches its own from the Open Trivia Database.
 - Question timers run in the browser. The server does not check how long an answer took.
-- The API runs on Render's free plan, which sleeps after 15 minutes idle; the first request after that waits for it to wake.
+- The API runs on Render's free plan, which sleeps after 15 minutes idle; the first request after that waits for it to wake (29 s when measured). The app says so after 3 s instead of showing a blank page.
 - End-to-end tests run in Chromium only; Firefox and Safari are untested.
 
 ## License

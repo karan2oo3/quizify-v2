@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { Link, NavLink, Route, Routes } from 'react-router';
 import { AccountPage } from './auth/AccountPage';
 import { AuthForm } from './auth/AuthForm';
@@ -59,6 +60,21 @@ function SampleCard() {
   );
 }
 
+/** The API's free host sleeps when idle; say so if the first session check is slow. */
+function Waking() {
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setSlow(true), 3000);
+    return () => clearTimeout(timer);
+  }, []);
+  return (
+    <p role="status" className="waking">
+      {slow &&
+        'Waking the server. It sleeps when nobody has played for a while, so this can take about 30 seconds.'}
+    </p>
+  );
+}
+
 export function App() {
   const { status, user } = useAppSelector((s) => s.auth);
   return (
@@ -87,6 +103,7 @@ export function App() {
         </nav>
       </header>
       <main className="shell">
+        {status === 'unknown' && <Waking />}
         <Routes>
           <Route
             path="/"
